@@ -37,10 +37,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 36, w: 1080, h: 2400, dpi: 420, quick: '' }
-          - { api: 34, w: 720, h: 1280, dpi: 320, quick: '' }
-          - { api: 31, w: 1600, h: 2560, dpi: 320, quick: quick }
-          - { api: 28, w: 1080, h: 1920, dpi: 420, quick: quick }
+          # С графикой swiftshader эмулятор Android 14 и 16 падает сам (Segmentation fault), как только страница начинает рисовать
+          - { api: 36, w: 1080, h: 2400, dpi: 420, gpu: swangle_indirect, quick: '' }
+          - { api: 34, w: 720, h: 1280, dpi: 320, gpu: swangle_indirect, quick: '' }
+          - { api: 31, w: 1600, h: 2560, dpi: 320, gpu: swiftshader_indirect, quick: quick }
+          - { api: 28, w: 1080, h: 1920, dpi: 420, gpu: swiftshader_indirect, quick: quick }
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -60,10 +61,14 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME" report; T=$ANDROID_HOME/cmdline-tools/latest/bin; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes 2>/dev/null | $T/sdkmanager --install emulator platform-tools "$IMG" >/dev/null; echo no | $T/avdmanager create avd -n t -k "$IMG" --force
           printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=4096\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.mainKeys=no\ndisk.dataPartition.size=8G\nvm.heapSize=512\n' ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} >> "$ANDROID_AVD_HOME/t.avd/config.ini"
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -partition-size 8192 > emulator.txt 2>&1 &
-          export PATH=$ANDROID_HOME/platform-tools:$PATH; timeout 600 adb wait-for-device; for _ in $(seq 300); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; adb shell getprop sys.boot_completed; sleep 15; adb shell input keyevent 82; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu ${{ matrix.gpu }} -memory 4096 -partition-size 8192 > emulator.txt 2>&1 &
+          export PATH=$ANDROID_HOME/platform-tools:$PATH; timeout 600 adb wait-for-device; for _ in $(seq 300); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; adb shell getprop sys.boot_completed; sleep 15; adb shell input keyevent 82; mkdir -p ~/bin; printf '#!/bin/bash\nexec timeout -k 5 300 %s "$@"\n' "$ANDROID_HOME/platform-tools/adb" > ~/bin/adb; chmod +x ~/bin/adb; echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Проверка
-        run: bash Shared/source/tests/phone_android.sh app-direct-debug.apk report ${{ matrix.quick }}
+        run: |
+          nohup $ANDROID_HOME/platform-tools/adb logcat -v time ActivityManager:I ActivityTaskManager:I lowmemorykiller:I lmkd:I chromium:W cr_ChildProcessConn:I cr_AwContents:W DEBUG:F libc:F AndroidRuntime:E '*:S' > system.txt 2>/dev/null &
+          # Если эмулятор упал, ждать больше нечего
+          ( sleep 20; while pgrep -f qemu-system >/dev/null; do sleep 5; done; echo 'ЭМУЛЯТОР УПАЛ' | tee -a report/log.txt; pkill -f phone_android.sh ) &
+          bash Shared/source/tests/phone_android.sh app-direct-debug.apk report ${{ matrix.quick }}
       - name: Результаты
         if: always()
-        run: tail -40 emulator.txt > report/emulator.txt; bash .github/report.sh report android-${{ matrix.api }}
+        run: tail -40 emulator.txt > report/emulator.txt; grep -iE 'oppositehearts|lowmemory|lmkd|chromium|cr_|DEBUG|libc' system.txt | cut -c1-300 | tail -400 > report/system.txt; bash .github/report.sh report android-${{ matrix.api }}
