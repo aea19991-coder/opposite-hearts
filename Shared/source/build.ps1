@@ -18,6 +18,8 @@ $story = ('s1', 's2', 'sA', 'sB', 'sV', 'sG', 'sD', 'sE' | ForEach-Object { (Rea
 foreach ($l in (Read-Src 'paths.txt').Trim().Split("`n")) { $a, $b = $l.Trim().Split(' '); $ui = $ui.Replace('/*' + $a.ToUpper() + '*/', $b) }
 $h = $h.Replace('/*LOGOA*/', (Read-Src 'logo_a.txt')).Replace('/*LOGOB*/', (Read-Src 'logo_b.txt'))
 foreach ($p in @(@('/*STORY*/', $story), @('/*APPS*/', $apps.Trim()), @('/*ART*/', $art.Trim()), @('/*ENGINE*/', $eng.Trim()), @('/*UI*/', $ui.Trim()))) { $h = $h.Replace($p[0], $p[1]) }
+# Короткую запись inset знают движки страниц с 2021 года. На телефоне, где движок старше, без неё пропадает весь экран, поэтому здесь она раскрывается в четыре свойства
+$h = [regex]::Replace($h, '(?<=[{;\s`])inset:([^;}!`]+)', { param($m) $v = @($m.Groups[1].Value.Trim() -split '\s+'); $i = @(@(0, 0, 0, 0), @(0, 1, 0, 1), @(0, 1, 2, 1), @(0, 1, 2, 3))[$v.Count - 1]; "top:$($v[$i[0]]);right:$($v[$i[1]]);bottom:$($v[$i[2]]);left:$($v[$i[3]])" })
 if ($Pre) { $h = $h.Replace("</title>`n", "</title>`n$Pre`n") }
 if ($Test) { $h = $h.Replace('</body>', "<script>`n" + (Read-Src 'tests\testkit.js') + "</script>`n</body>") }
 if ($Inject) { $h = $h.Replace('</body>', "$Inject`n</body>") }

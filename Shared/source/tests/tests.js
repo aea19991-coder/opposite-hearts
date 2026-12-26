@@ -6,7 +6,8 @@ const settle_ = async (ms = 5000) => { const t0 = Date.now(); while (Date.now() 
 const snap_ = s => JSON.stringify([s.n, s.i, s.v, s.f, s.picks, s.jr, s.strikes, s.view, s.met]);
 const goTo_ = async (node, idx, test) => { begin(__at(node, idx, test)); await settle_(); };
 const q_ = s => document.querySelector(s), qq_ = s => [...document.querySelectorAll(s)];
-const wipe_ = () => { Object.keys(localStorage).filter(k => k.startsWith('oh22_') && k !== 'oh22_ver').forEach(k => localStorage.removeItem(k)); seen.clear(); gal.clear(); tried.clear(); };
+/* В приложении сохранения живут в его файлах (BOX), в браузере в localStorage */
+const wipe_ = () => { if (BOX) Object.keys(BOX).filter(k => k !== 'oh22_ver').forEach(k => store.del(k.slice(5))); Object.keys(localStorage).filter(k => k.startsWith('oh22_') && k !== 'oh22_ver').forEach(k => localStorage.removeItem(k)); seen.clear(); gal.clear(); tried.clear(); };
 /* Ответы, ведущие к концовке: у четырёх старых они записаны в игре, остальные ищем случайными прохождениями */
 const WAY = {}, way_ = id => WAY[id] || (WAY[id] = PATH[id] ? replay([], atEpilogue, (k => () => +PATH[id][k++])(0)).picks : (__paths(id, 3000).best || __paths(id, 9000).best));
 const run_ = async (name, f) => { const t = Date.now(), b = T.bad; try { await f(); } catch (e) { T.bad++; T.log.push('CRASH ' + name + ' ' + e.message + ' ' + (e.stack || '').split('\n')[1]); } T.done.push(name + (T.bad === b ? ' ok ' : ' BAD ') + ((Date.now() - t) / 1000).toFixed(1) + 's'); };

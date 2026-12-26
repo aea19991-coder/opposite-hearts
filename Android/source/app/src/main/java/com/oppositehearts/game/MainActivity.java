@@ -514,7 +514,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (version >= OLD_WEBVIEW) return;
-        new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(getString(R.string.old_webview, version)).setNegativeButton(R.string.go_on, null).setPositiveButton(R.string.update, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(getString(R.string.old_webview, p.applicationInfo == null ? "Android System WebView" : getPackageManager().getApplicationLabel(p.applicationInfo), version)).setNegativeButton(R.string.go_on, null).setPositiveButton(R.string.update, (d, i) -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p.packageName)));
             } catch (ActivityNotFoundException e) {

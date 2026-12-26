@@ -2,8 +2,8 @@
 /* Случайное прохождение до случайного места, как в настоящей игре: с историей, журналом и лицами */
 const some_ = (n = 60) => { const s = newState(), stop = 5 + Math.random() * n * 12 | 0; let k = 0; for (let g = 0; g < 4000; g++) { const o = advance(s, viewCmd); if (o.k === 'ch') s.view.ch = o.arg.split('|').slice(0, 2).join('|'); if (o.k === 'end') return null; if (k++ >= stop) return s; if (o.k === 'choice') { const l = openOpts(s, o), i = l[Math.random() * l.length | 0]; note(s, o); s.log.push(['>', o.opts[i].text]); pick(s, o, i); } else { if (o.k === 'say') { note(s, o); if (o.emo && !isMsg(o) && s.view.chars.includes(o.who)) s.view.emo[o.who] = o.emo; } s.i++; } } return null; };
 const all_ = s => JSON.stringify([s.n, s.i, s.v, s.f, s.picks, s.jr, s.strikes, s.view, s.met, s.log]);
-const local_ = () => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('oh22_')).sort().map(k => [k, localStorage.getItem(k)]));
-const setLocal_ = d => { Object.keys(localStorage).filter(k => k.startsWith('oh22_')).forEach(k => localStorage.removeItem(k)); for (const k in d) localStorage.setItem(k, d[k]); fillSets(); };
+const local_ = () => BOX ? Object.fromEntries(Object.keys(BOX).sort().map(k => [k, BOX[k]])) : Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('oh22_')).sort().map(k => [k, localStorage.getItem(k)]));
+const setLocal_ = d => { if (BOX) { Object.keys(BOX).forEach(k => store.del(k.slice(5))); for (const k in d) store.set(k.slice(5), JSON.parse(d[k])); fillSets(); return; } Object.keys(localStorage).filter(k => k.startsWith('oh22_')).forEach(k => localStorage.removeItem(k)); for (const k in d) localStorage.setItem(k, d[k]); fillSets(); };
 
 /* 14. Перенос: файл возвращает то же самое состояние, до последней реплики в истории */
 T.move = (rounds = 25) => run_('move', async () => {
