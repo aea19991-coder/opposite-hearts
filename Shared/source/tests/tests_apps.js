@@ -67,15 +67,17 @@ T.menu = () => run_('menu', async () => {
   }
   openMenu();
 });
-/* Все экраны подряд: ни одна надпись и кнопка не выходит за край, если туда нельзя прокрутить */
+/* Все экраны подряд: ни одна надпись и кнопка не выходит за край, если туда нельзя прокрутить, и ни одну надпись не обрезает её собственная кнопка */
 T.edges = () => run_('edges ' + innerWidth + 'x' + innerHeight, async () => {
   const out = new Set(), TAGS = 'button,input,textarea,h1,h2,h3,p,b,small,span,dt,dd,figcaption'; let places = 0;
   const scrolls = (e, x) => { for (let p = e.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll/.test(x ? c.overflowX : c.overflowY) && (x ? p.scrollWidth > p.clientWidth + 1 : p.scrollHeight > p.clientHeight + 1)) return true; } return false; };
   const hidden = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.visibility === 'hidden' || +c.opacity === 0) return true; } return false; };
+  const cut = e => { const n = [...e.childNodes].find(x => x.nodeType === 3 && x.data.trim()), c = getComputedStyle(e); if (!n || c.textOverflow === 'ellipsis' || c.webkitLineClamp && c.webkitLineClamp !== 'none') return false; const a = document.createRange(); a.selectNodeContents(n); const q = a.getBoundingClientRect(), b = e.getBoundingClientRect(), h = 4 + parseFloat(c.fontSize) * .2; return q.width > 0 && (q.right > b.right + 2 || q.left < b.left - 2 || q.bottom > b.bottom + h || q.top < b.top - h); };
   const look = name => {
     places++; for (const e of document.querySelectorAll(TAGS)) {
       if (!e.offsetParent || e.closest('.cam,#scene,#chars,#toast,.sr,#card:not(.open),.screen:not(.open)') || !/BUTTON|INPUT|TEXTAREA/.test(e.tagName) && !e.textContent.trim()) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || hidden(e)) continue;
       const x = r.left < -1 || r.right > innerWidth + 1, y = r.top < -1 || r.bottom > innerHeight + 1; if (x && !scrolls(e, true) || y && !scrolls(e, false)) out.add(`${name}: ${e.tagName}${e.id ? '#' + e.id : ''} ${e.textContent.trim().slice(0, 24)} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
+      if (cut(e)) out.add(`${name}: CUT ${e.tagName}${e.id ? '#' + e.id : ''}.${e.className} ${e.textContent.trim().slice(0, 30)}`);
     }
   };
   wipe_(); cfg.anim = false; cfg.cam = false; openMenu(); await wait_(400); look('new menu'); startNew(); await wait_(400); if ($('card').classList.contains('open')) look('chapter card');

@@ -15,6 +15,9 @@ front() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivit
 away() { for _ in $(seq ${1:-40}); do if [ "$(front)" = no ]; then sleep 3; return 0; fi; sleep 1; done; note 'системное окно не открылось'; return 1; }
 # Медленный эмулятор мог потерять касание, пока закрывалось предыдущее окно: коснуться того же места ещё раз
 again() { note "повторное касание $TAPPED"; adb shell input tap $TAPPED; away; }
+# Android 14 иногда сам возвращает прежние настройки поворота. Тогда экран поворачивает другая команда, она есть не во всех версиях
+val() { adb shell settings get system "$1" | tr -d '\r'; }
+turn() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1"; sleep 1; [ "$(val accelerometer_rotation) $(val user_rotation)" = "0 $1" ] || adb shell wm user-rotation lock "$1" >/dev/null 2>&1; }
 # Читает журнал и выполняет просьбы страницы, пока не встретится строка $1 или не выйдет время $2 (секунды)
 follow() {
   local end=$((SECONDS + $2)) line all
@@ -24,8 +27,8 @@ follow() {
       line=${all[$SEEN]#\#\# }; SEEN=$((SEEN + 1)); case "$line" in NOW*) echo "$line" >> "$LOG" ;; *) note "$line" ;; esac
       case "$line" in
         'SHOT '*) adb exec-out screencap -p > "$OUT/$PRE${line#SHOT }.png" ;;
-        'TURN wide') adb shell settings put system user_rotation 1 ;;
-        'TURN tall') adb shell settings put system user_rotation 0 ;;
+        'TURN wide') turn 1 ;;
+        'TURN tall') turn 0 ;;
         'TAP '*) TAPPED=${line#TAP }; adb shell input tap $TAPPED ;;
       esac
       case "$line" in "$1"*) LAST=$line; return 0 ;; esac
