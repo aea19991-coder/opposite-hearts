@@ -54,7 +54,7 @@ const PWA = (() => {
     const on = (id, f) => { if ($(id)) $(id).onclick = f; }; on('iLoad', () => { tries = 0; state = 'wait'; load(); }); on('iNew', renew); on('iGo', async () => { const o = offer; offer = null; o.prompt(); await o.userChoice.catch(() => { }); paint(); });
   }
   TABS.inst = [own ? 'Файлы игры' : 'Установить', 'インストール']; MORETABS.push('inst'); VIEW.inst = b => { box = b; if (state !== 'load') look().then(paint); paint(); };
-  if (!own) { const b = document.createElement('button'); b.id = 'mInst'; b.className = 'btn'; b.textContent = IOS || droid ? 'Установить на телефон' : 'Установить на компьютер'; b.onclick = () => openSys('inst'); $('mfoot').append(b); }
+  if (!own) { const b = document.createElement('button'); b.id = 'mInst'; b.className = 'btn'; b.textContent = IOS || droid ? 'Установить на телефон' : 'Установить на компьютер'; b.onclick = () => openSys('inst'); $('mfoot').append(b); if (IOS || droid) $('mMove').style.display = 'none'; /* на телефоне прохождение переносят уже в поставленную игру: у вкладки сохранения свои */ }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; if (tab === 'inst') paint(); }); addEventListener('appinstalled', () => { offer = null; const b = $('mInst'); if (b) b.remove(); });
 
   /* Вторая копия сохранений. Браузер переносит обычное хранилище на диск с задержкой до минуты, и если телефон закроет его внезапно, последние ответы пропали бы.

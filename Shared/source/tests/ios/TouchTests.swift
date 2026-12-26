@@ -129,6 +129,12 @@ final class TouchTests: XCTestCase {
         check("после закрытия игра продолжается с того же места", last, left)
         follow("DONE 5", 30)
 
+        note("-- игра настоящими касаниями")
+        start(9)
+        follow("REAL TAPS", 300)
+        check("каждое касание сработало", last, "24 of 24, lost []")
+        follow("DONE 9", 20)
+
         note("-- система закрывает движок страниц посреди истории")
         start(6)
         follow("WAITING at", 60)

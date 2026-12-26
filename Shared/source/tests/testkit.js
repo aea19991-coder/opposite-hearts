@@ -9,9 +9,11 @@ window.__at = (node, idx, test, tries = 3000) => { const R = __reach(node); for 
 window.__go = (node, idx = 0, test) => { const s = __at(node, idx, test); if (!s) return 'no way to ' + node + ':' + idx; begin(s); if (typing) endType(); return S.n + ':' + S.i + ' ' + shown; };
 /* Ответы, ведущие к концовке; score выбирает лучший из найденных путей */
 window.__paths = (want, n, score) => { const R = __reach('end_' + want); let best = null, bv = -1e9, hits = 0; for (let j = 0; j < n; j++) { const s = newState(); for (let g = 0; g < 3000; g++) { const o = advance(s); if (o.k === 'end') { if (o.arg.trim() === want) { hits++; const v = score ? score(s) : 0; if (v > bv) { bv = v; best = s.picks.slice(); } } break; } if (!R.has(s.n) && s.n !== 'end_' + want) break; if (o.k === 'choice') { const q = openOpts(s, o).filter(i => R.has(o.opts[i].to)); if (!q.length) break; pick(s, o, q[Math.random() * q.length | 0]); } else s.i++; } } return { best, bv, hits, n }; };
+/* Лежит ли элемент сверху: спрашиваем у движка, что окажется под пальцем в его середине. Заставка главы, которая уже закрыта и гаснет, не считается: робот быстрее её полсекунды */
+window.__top = e => { const r = e.getBoundingClientRect(), t = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find(q => !q.closest('#card:not(.open)')); return !!t && e.contains(t); };
 /* Прохождение настоящими кнопками по списку ответов вида «узел:номер» */
 window.__play = async (path, maxMs = 60000, each) => {
-  const t0 = Date.now(); let k = 0, steps = 0, faces = 0; const scenes = new Set(), badFace = new Set(), broken = new Set(), extra = new Set(), empty = new Set(); startNew();
+  const t0 = Date.now(); let k = 0, steps = 0, faces = 0; const scenes = new Set(), badFace = new Set(), broken = new Set(), extra = new Set(), empty = new Set(), covered = new Set(); startNew();
   while (Date.now() - t0 < maxMs) {
     if ($('end').classList.contains('open')) break; if ($('card').classList.contains('open')) { $('card').click(); await wait_(4); continue; }
     if (trGo) { trGo(); await wait_(2); continue; }
@@ -19,13 +21,14 @@ window.__play = async (path, maxMs = 60000, each) => {
       scenes.add(shown); if (!hasPic('s_' + shown)) empty.add(shown); document.querySelectorAll('#scene .bg.on img,#chars img').forEach(i => { if (i.complete && !i.naturalWidth) broken.add(i.src.slice(-12)); });
       const cg = shown.startsWith('cg_'); if (cg && [...$('chars').children].some(d => d.dataset.c)) extra.add(S.n + ':' + S.i);
       if (op.k === 'say' && op.who && op.who.length === 1 && !cg && S.view.chars.includes(op.who) && hasSpr(op.who)) { const e = faceOf(SPR[op.who], S.view.emo[op.who]), d = [...$('chars').children].find(q => q.dataset.c === op.who); if (e !== 'neutral') { faces++; if (!(d && d.querySelector('.face.on'))) badFace.add(op.who + '.' + e); } }
+      if (!busy && !cover && op.k === 'say' && (!__top($('dlg')) || !__top($('tools').firstElementChild))) covered.add('text at ' + S.n + ':' + S.i + ' ' + shown);
       if (each) each();
     }
-    if (op && op.k === 'choice' && !typing && $('choices').children.length) { const b = $('choices').children, want = path[k++], i = want ? openOpts(S, op).indexOf(+want.split(':')[1]) : 0; if (want && want.split(':')[0] !== S.n || i < 0) return { end: 'WRONG WAY at ' + S.n + ', expected ' + want }; $('choices').classList.remove('arm'); b[i].click(); steps++; } else { nextLine(); steps++; }
+    if (op && op.k === 'choice' && !typing && $('choices').children.length) { const b = $('choices').children, want = path[k++], i = want ? openOpts(S, op).indexOf(+want.split(':')[1]) : 0; if (want && want.split(':')[0] !== S.n || i < 0) return { end: 'WRONG WAY at ' + S.n + ', expected ' + want }; $('choices').classList.remove('arm'); if ([...b].some(x => !__top(x))) covered.add('answers at ' + S.n + ' ' + shown); b[i].click(); steps++; } else { nextLine(); steps++; }
     await wait_(4);
   }
   const h = $('end').classList.contains('open') ? document.querySelector('#end h2').textContent : 'NOT FINISHED at ' + (S && S.n) + ':' + (S && S.i);
-  return { end: h, picks: k, steps, scenes: scenes.size, faces, badFace: [...badFace], broken: [...broken], empty: [...empty], spritesOverArt: [...extra], sec: Math.round((Date.now() - t0) / 100) / 10 };
+  return { end: h, picks: k, steps, scenes: scenes.size, faces, badFace: [...badFace], broken: [...broken], empty: [...empty], spritesOverArt: [...extra], covered: [...covered], sec: Math.round((Date.now() - t0) / 100) / 10 };
 };
 /* Проверка текста сценария: опечатки в разметке, неизвестные флаги и имена */
 window.__lint = () => {

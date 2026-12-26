@@ -71,6 +71,19 @@ T.zoom = () => run_('zoom', async () => {
   ev('pointerdown', 1, 200, 200); ev('pointerdown', 2, 300, 200); ev('pointermove', 2, 400, 200); A_('two fingers', Math.abs(zoom.z - 2) < .1 && /scale/.test(q_('.vpic').style.transform), zoom); ev('pointerup', 2, 400, 200); ev('pointerup', 1, 200, 200); A_('redrawn after the gesture', q_('.vpic').style.transform === '' && Math.abs(box().width - W * zoom.z) < 1.5, [box().width, zoom]); const num = $('vNum').textContent, x = zoom.x; ev('pointerdown', 1, 300, 300); ev('pointermove', 1, 280, 300); ev('pointermove', 1, 200, 300); ev('pointerup', 1, 200, 300); A_('one finger moves the bigger picture, does not turn the page', zoom.x < x && $('vNum').textContent === num, [zoom.x, x]); A_('edges stay covered', box().left <= 0 && box().top <= 0 && box().right >= W - 1 && box().bottom >= H - 1);
   $('vNext').click(); A_('next picture starts whole', zoom.z === 1 && Math.abs(box().width - W) < 1); ev('pointerdown', 1, 500, 300); ev('pointerup', 1, 300, 300); A_('swipe turns the page', $('vNum').textContent.startsWith('3 /'), $('vNum').textContent); const tap = () => { ev('pointerdown', 1, 220, 240); ev('pointerup', 1, 220, 240); }; tap(); A_('tap hides the buttons', v.classList.contains('bare')); tap(); A_('double tap zooms in', zoom.z > 2 && !v.classList.contains('bare'), zoom); await wait_(350); tap(); tap(); A_('double tap zooms out', zoom.z === 1, zoom); closeViewer(); closeSys(); setLocal_(keep); openMenu();
 });
+/* Персонажи стоят перед фоном на каждой сцене, когда игрой управляют без мыши. Порядок слоёв спрашиваем у самого движка */
+T.layers = (want = 14) => run_('layers', async () => {
+  const st = document.createElement('style'); st.textContent = '#chars,#chars *{pointer-events:auto!important}#fx,#fx2,#shade,#veil{pointer-events:none!important}'; document.head.append(st); const saw = new Set(), behind = [], covered = new Set(); startNew();
+  for (let i = 0; i < 4000 && saw.size < want && !$('end').classList.contains('open'); i++) {
+    await settle_(); if (!op) break;
+    if (!saw.has(shown) && !shown.startsWith('cg_') && S.view.chars.some(hasSpr)) {
+      saw.add(shown); await wait_(60); qq_('#chars .ch').filter(c => c.dataset.c).forEach(c => { const r = c.querySelector('img').getBoundingClientRect(), x = Math.max(4, Math.min(innerWidth - 4, r.left + r.width / 2)), l = document.elementsFromPoint(x, r.top + r.height * .3), a = l.findIndex(e => e.closest('#chars .sp')), b = l.findIndex(e => e.closest('#scene')); if (a < 0 || b >= 0 && b < a) behind.push(shown + ' ' + c.dataset.c); });
+    }
+    if (!__top($('dlg')) || !__top($('tools').firstElementChild)) covered.add('text ' + shown);
+    if (op.k === 'choice') { const b = [...$('choices').children]; $('choices').classList.remove('arm'); if (b.some(x => !__top(x))) covered.add('answers ' + shown); b[0].click(); } else nextLine(); await wait_(2);
+  }
+  A_('characters stand before the background', !behind.length, behind); A_('nothing lies over the text, the buttons and the answers', !covered.size, [...covered]); A_('enough scenes were seen', saw.size >= want, [...saw]); st.remove(); openMenu();
+});
 /* 19. Звуки считает отдельный поток. То же самое, что считает сама страница, и запасной путь без потока */
 T.aside = () => run_('sounds in a worker', async () => {
   const names = '{ LOOP, FX, TH, all: B, boss: () => aid, kill: fire, init,', own = SND.toString().replace('{ init,', names), make = (code, noWorker) => eval('(' + (noWorker ? code.replace('new Worker(', 'new NoSuchThing(') : code) + ')')();

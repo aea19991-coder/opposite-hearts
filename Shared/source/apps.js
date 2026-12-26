@@ -14,3 +14,5 @@ if (DROID) try { window.OHDATA = JSON.parse(DROID.load()); window.OHMORE = JSON.
 const MORE = window.OHMORE || {}, tell = (...m) => { const t = m.join('\n'); if (HOST) HOST.postMessage(t); else if (DROID) DROID.send(t); else if (APPLE) APPLE.postMessage(t); };
 /* Телефон или планшет Apple: долгое нажатие там приходится замечать самим, а кнопка «Поделиться» заменяет сохранение файла */
 const IOS = APP === 'ios' || /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+/* Играют пальцем: подсказки говорят о касаниях. Некоторые телефоны уверяют, что у них есть мышь, поэтому в приложении для Android не спрашиваем */
+const TOUCH = APP === 'android' || IOS || matchMedia('(hover:none),(pointer:coarse)').matches;

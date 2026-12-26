@@ -2,7 +2,7 @@
    Приложение загружает этот файл вместе с testkit.js, tests.js и tests_apps.js и запускает __phone(номер этапа). Строки с ## сценарий читает из журнала:
    SHOT имя (снять экран), TURN wide или tall (повернуть), TAP x y (коснуться точки экрана), DONE номер (этап закончен) */
 window.__phone = async ph => {
-  const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = 3500) => { await wait(700); say('SHOT ' + n); await wait(ms); };
+  const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = 3500) => { await wait(700); for (let i = 0; i < 4; i++) await Promise.race([new Promise(requestAnimationFrame), wait(1500)]); say('SHOT ' + n); await wait(ms); };
   const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(60); } return false; };
   const turn = async wide => { if (innerWidth > innerHeight === wide) return; say('TURN ' + (wide ? 'wide' : 'tall')); say((await until(() => innerWidth > innerHeight === wide)) ? `turned ${innerWidth}x${innerHeight}` : 'NOT TURNED'); await wait(900); };
   const step = async n => { for (let i = 0; i < n; i++) { if ($('card').classList.contains('open')) $('card').click(); else if (trGo) trGo(); else if (op && op.k === 'choice' && !typing && $('choices').children.length) { $('choices').classList.remove('arm'); $('choices').children[0].click(); } else nextLine(); await wait(15); } };
@@ -12,17 +12,17 @@ window.__phone = async ph => {
   const fps = async (name, ms) => { const d = []; let p = performance.now(), end = p + ms; while (p < end) { const t = await new Promise(requestAnimationFrame); d.push(t - p); p = t; } d.shift(); const q = [...d].sort((a, b) => a - b); return `${name}: ${Math.round(1000 / (q.reduce((a, b) => a + b, 0) / q.length))} fps, longest frame ${Math.round(q[q.length - 1])} ms`; };
   const verdict = n => { say(`${n}: ok ${T.ok}, bad ${T.bad}`); T.log.slice(0, 12).forEach(l => say('  ' + l)); }, fresh = () => { T.ok = T.bad = 0; T.log = []; T.done = []; };
   /* Настоящее касание: сценарий снаружи нажимает на экран в этой точке */
-  const tap = async id => { const e = typeof id === 'string' ? $(id) : id; e.scrollIntoView({ block: 'center' }); await wait(400); const r = e.getBoundingClientRect(); say(`TAP ${Math.round((r.left + r.width / 2) * devicePixelRatio)} ${Math.round((r.top + r.height / 2) * devicePixelRatio)}`); };
+  const tap = async id => { const e = typeof id === 'string' ? $(id) : id, q = e.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight + 1) { e.scrollIntoView({ block: 'center' }); await wait(400); } const r = e.getBoundingClientRect(); say(`TAP ${Math.round((r.left + r.width / 2) * devicePixelRatio)} ${Math.round((r.top + r.height / 2) * devicePixelRatio)}`); };
   const said = () => (q_('.msay') || q_('.mbox') || { innerText: '' }).innerText.replace(/\s+/g, ' ');
   try {
     await wait(1800); say(`PAGE ${ph} ${APP} ${VERSION} resume ${MORE.resume || 0} menu ${$('menu').classList.contains('open')} ${innerWidth}x${innerHeight}@${devicePixelRatio} safe ${['--st', '--sr', '--sb', '--sl'].map(css).join(' ')} sound ${JSON.stringify(snd.info())} files [${Object.keys(window.OHDATA || {}).sort().join(' ')}]`);
     if (ph === 1) {
-      say(navigator.userAgent); await shot('menu'); const names = Object.keys(PICFILES), bad = [], t0 = Date.now(); let n = 0; for (const k of names) { const i = new Image(); i.src = PICFILES[k]; try { await i.decode(); if (i.naturalWidth) n++; else bad.push(k); } catch (e) { bad.push(k); } } say(`pictures ${n} of ${names.length}, broken [${bad.join(' ')}], ${Math.round((Date.now() - t0) / 1000)} s`);
-      startNew(); await shot('chapter'); await step(46); await settle_(); await shot('scene'); say(await fps('scene', 2000)); await toChoice(); await shot('choice'); say(wide());
+      say(navigator.userAgent); await shot('menu'); const names = Object.keys(PICFILES), bad = [], t0 = Date.now(); let n = 0, q = 0; await Promise.all([1, 2, 3, 4].map(async () => { while (q < names.length) { const k = names[q++], i = new Image(); i.src = PICFILES[k]; try { await i.decode(); if (i.naturalWidth) n++; else bad.push(k); } catch (e) { bad.push(k); } } })); say(`pictures ${n} of ${names.length}, broken [${bad.join(' ')}], ${Math.round((Date.now() - t0) / 1000)} s`);
+      startNew(); await shot('chapter'); await step(46); await settle_(); await shot('scene'); say(await fps('scene', 2000)); await toChoice(); await shot('choice'); await shot('choice_later'); say(wide());
       await turn(true); await shot('choice_wide'); say(wide()); openSys(); await shot('sys_wide'); showTab('save'); await shot('save_wide'); closeSys(); await turn(false);
       openSys(); await shot('sys'); for (const k of ['rel', 'gal', 'road', 'set', 'move']) { showTab(k); await shot(k, 2500); say(k + ': ' + wide()); } closeSys(); openMenu(); await wait(500); await turn(true); await shot('menu_wide'); await turn(false);
     } else if (ph === 2) {
-      fresh(); await T.go(['slots', 'gallery', 'endings', 'road', 'journal', 'settings', 'back', 'zoom', ['move', 6]]); say(T.done.join('; ')); verdict('parts');
+      fresh(); await T.go(['layers', 'slots', 'gallery', 'endings', 'road', 'journal', 'settings', 'back', 'zoom', ['move', 6]]); say(T.done.join('; ')); verdict('parts');
     } else if (ph === 3) {
       fresh(); cfg.speed = 0; for (const id of Object.keys(ENDS)) { const b = T.bad; await T.play([id]); say(`ending ${id} ${T.bad === b ? 'ok' : 'BAD'}`); } verdict('endings'); T.done = []; await T.fuzz(20000); say(T.done.join('; ')); verdict('with random taps'); say('page errors: ' + (__err.join('; ') || 'none'));
     } else if (ph === 4) {
@@ -37,6 +37,17 @@ window.__phone = async ph => {
     } else if (ph === 8) { /* перенос сохранений настоящими нажатиями: сохранить файл, стереть всё, открыть файл */
       openSys('move'); await wait(600); say('before ' + inside(readMove(packMove()))); await tap($('vFile') ? 'vFile' : 'vShare'); say('ASKED to save'); await until(() => said(), 40000); say('SAVED ' + said()); await shot('move_saved', 2000);
       const was = at(); wipe_(); openMenu(); openSys('move'); await wait(500); say('erased, continue ' + !$('mCont').hidden); await tap('vOpen'); say('ASKED to open'); await until(() => $('vTake'), 40000); say('READ ' + said()); await shot('move_read', 2000); if ($('vTake')) { $('vTake').click(); await wait(600); say('TAKEN ' + said()); closeSys(); say('continue ' + !$('mCont').hidden); } say(was);
+    } else if (ph === 9) { /* играет настоящими касаниями в середине истории, когда сцена сменилась уже много раз: окно с текстом, ответы, верхние кнопки */
+      wipe_(); openMenu(); cfg.speed = 0; startNew(); await step(520); await settle_(); const all = 24, lost = []; let ok = 0, from = S.picks.length;
+      for (let i = 0; i < all; i++) {
+        await until(() => $('card').classList.contains('open') || op && !busy && !trGo, 8000); await wait(500); const place = at(); let e, done;
+        if (i % 8 === 7 && !$('card').classList.contains('open')) { e = $('tools').firstElementChild; done = sysOpen; }
+        else if ($('card').classList.contains('open')) { e = $('card'); done = () => !$('card').classList.contains('open'); }
+        else if (op.k === 'choice') { if (typing) endType(); await wait(900); const b = $('choices').children, p = S.picks.length; e = b[i % b.length]; done = () => S.picks.length > p; }
+        else { if (typing) endType(); const w = S.n + ':' + S.i; e = $('dlg'); done = () => S.n + ':' + S.i !== w || $('card').classList.contains('open'); }
+        const seen_ = __top(e); await tap(e); if (await until(done, 12000)) ok++; else lost.push(`${place} ${shown} ${e.id || e.innerText.slice(0, 20)}${seen_ ? '' : ' COVERED'}`); if (sysOpen()) closeSys();
+      }
+      await shot('tapped'); say(`answers by hand ${S.picks.length - from}, scenes by now ${zTop}`); say(`REAL TAPS ${ok} of ${all}, lost [${lost.join('; ')}]`);
     }
     say('DONE ' + ph);
   } catch (e) { say('FAILED ' + e.message + ' ' + (e.stack || '').slice(0, 300)); say('DONE ' + ph); }

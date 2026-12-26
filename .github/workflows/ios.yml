@@ -1,9 +1,10 @@
 name: iOS
-# Собирает приложение для iPhone и iPad, проверяет его в симуляторах и готовит неподписанный IPA
+# Собирает приложение для iPhone и iPad, проверяет его в симуляторах и готовит неподписанный IPA.
+# Машины разные нарочно: к новым компьютерам Apple на GitHub бывает долгая очередь, к машинам с процессором Intel она короче
 on:
   push:
     branches: [main]
-    paths: ['iOS/**', 'Shared/**', '.github/report.sh', '.github/workflows/ios.yml']
+    paths: ['iOS/OppositeHearts/**', 'iOS/OppositeHearts.xcodeproj/**', 'iOS/PWA/**', 'Shared/game/**', 'Shared/source/**', '.github/report.sh', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,8 +21,8 @@ jobs:
       matrix:
         include:
           - { id: iphone, os: macos-26, device: 'iPhone 17', quick: '' }
-          - { id: ipad, os: macos-26, device: 'iPad (A16)', quick: quick }
-          - { id: iphone-se, os: macos-15, device: 'iPhone SE (3rd generation)', quick: quick }
+          - { id: ipad, os: macos-26-intel, device: 'iPad (A16)', quick: quick }
+          - { id: iphone-se, os: macos-15-intel, device: 'iPhone SE (3rd generation)', quick: quick }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -37,7 +38,7 @@ jobs:
         run: bash .github/report.sh report ios-${{ matrix.id }}
   site:
     name: Веб-версия на главном экране
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -48,7 +49,7 @@ jobs:
         run: bash .github/report.sh report ios-site
   ipa:
     name: IPA без подписи
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7

@@ -3,7 +3,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['Android/**', 'Shared/**', '.github/report.sh', '.github/workflows/android.yml']
+    paths: ['Android/source/**', 'Shared/game/**', 'Shared/source/**', '.github/report.sh', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
