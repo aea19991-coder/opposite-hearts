@@ -258,6 +258,11 @@ final class TouchTests: XCTestCase {
         check("без интернета игра продолжается с того же места", last, left)
         follow("DONE offline", 120)
         try? FileManager.default.removeItem(at: dir.appendingPathComponent("off"))
+
+        // Только что открытый главный экран система дорисовывает не сразу, поэтому значок снимается ещё раз, не спеша
+        XCUIDevice.shared.press(.home)
+        sleep(40)
+        shot("pwa_icon_later")
         finish()
     }
 }
