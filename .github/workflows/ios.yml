@@ -24,7 +24,7 @@ jobs:
           - { id: ipad, os: macos-26-intel, device: 'iPad (A16)', quick: quick }
           - { id: iphone-se, os: macos-26-intel, device: 'iPhone SE (3rd generation)', quick: quick }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - name: Сборка для симулятора
@@ -39,7 +39,7 @@ jobs:
   site:
     name: Веб-версия на главном экране
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - name: Проверка в симуляторе

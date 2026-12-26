@@ -224,7 +224,8 @@ textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default
 @supports not (width:min(1px,2px)){#choices button{font-size:16px}}
 #choices button::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:linear-gradient(90deg,#181b4bf5,#10122ef0);transform:skewX(-9deg);box-shadow:inset 0 0 0 1px #4d53a3,0 6px 18px #04051466;transition:background .15s,box-shadow .15s}
 #choices button i{flex:none;width:52px;text-align:center;font:700 17px/1 var(--ui);color:var(--amber)}
-#choices button:hover::before,#choices button:focus-visible::before{background:linear-gradient(90deg,#2b43a6f7,#1c2467f5);box-shadow:inset 0 0 0 1px var(--amber),0 6px 22px #04051480}
+#choices button:hover::before{background:linear-gradient(90deg,#2b43a6f7,#1c2467f5);box-shadow:inset 0 0 0 1px var(--amber),0 6px 22px #04051480}
+#choices button:focus-visible::before{background:linear-gradient(90deg,#2b43a6f7,#1c2467f5);box-shadow:inset 0 0 0 1px var(--amber),0 6px 22px #04051480}
 #choices button:focus-visible{outline:0}
 #choices button.was i{color:#9298d8}
 #choices button.was::after{content:"✓";margin-left:auto;padding-left:14px;font-size:14px;color:#9298d8}
@@ -294,6 +295,7 @@ textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default
 #logo p{margin-top:6px;font-size:clamp(16px,1.5vw + 5px,24px);font-weight:600;color:#fff6e8;text-shadow:0 1px 2px #1a1030,0 0 16px #1a1030e6}
 @supports not (width:min(1px,2px)){#logo p{font-size:16px}}
 #mfoot{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+#mMove{text-align:center}
 #mbtn{display:flex;justify-content:center;gap:clamp(2px,.7vw,14px)}
 @supports not (width:min(1px,2px)){#mbtn{gap:2px}}
 #mbtn button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px clamp(12px,1.5vw,26px) 15px;min-height:64px;font-size:clamp(16px,1vw + 5px,21px);font-weight:600;text-shadow:0 1px 3px #050614;transition:color .15s;white-space:nowrap}
@@ -301,7 +303,8 @@ textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default
 #mbtn small{font:500 11.5px/1.2 var(--jp);color:#c3c8ee;letter-spacing:.08em}
 #mCont small{font-family:var(--ui)}
 #mbtn button::after{content:"";position:absolute;left:14%;right:14%;bottom:7px;height:3px;background:var(--amber);transform:skewX(-34deg) scaleX(0);transform-origin:0 50%;transition:transform .22s}
-#mbtn button:hover::after,#mbtn button:focus-visible::after,#mbtn .first::after{transform:skewX(-34deg) scaleX(1)}
+#mbtn button:hover::after,#mbtn .first::after{transform:skewX(-34deg) scaleX(1)}
+#mbtn button:focus-visible::after{transform:skewX(-34deg) scaleX(1)}
 #mbtn button:hover{color:#fff}
 #mbtn button:disabled{opacity:.42;cursor:default}
 #mbtn button:disabled::after{display:none}
@@ -637,6 +640,8 @@ input[type=range]{width:min(290px,48%);height:30px;accent-color:var(--amber);cur
  #mbtn button{min-height:48px;padding:5px 6px 7px}
 }
 @media (orientation:portrait) and (max-width:340px){:root{--dh:38%}#text{font-size:15px;line-height:1.28}#port{width:60px}}
+/* Восемь кнопок меню в один ряд занимают 860 точек. На экране уже этого они встают в два ряда по четыре */
+@media (orientation:landscape) and (max-width:900px){#mbtn{flex-wrap:wrap;gap:0 4px;max-width:480px}#menubox{background:linear-gradient(#0708183d,#07081800 34%,#07081800 48%,#070818b0 72%,#070818e0)}}
 /* ---------- Телефон в горизонтальном положении ---------- */
 @media (orientation:landscape) and (max-height:500px){
  :root{--dh:clamp(146px,42vh,176px)}
@@ -710,6 +715,7 @@ input[type=range]{width:min(290px,48%);height:30px;accent-color:var(--amber);cur
 /* И промежутков gap в строках и столбцах из flex. Это проверяет engine.js: если их нет, он ставит странице отметку nogap */
 .nogap #name>*+*{margin-left:12px}
 .nogap #port{margin-right:14px}
+.nogap #sbox header small{margin-left:14px}
 .nogap #tools button+button{margin-left:5px}
 .nogap #choices button+button{margin-top:7px}
 .nogap .log>*+*,.nogap .jour>*+*{margin-top:12px}
@@ -717,6 +723,10 @@ input[type=range]{width:min(290px,48%);height:30px;accent-color:var(--amber);cur
 .nogap .fin>div:not(.pict)>*+*{margin-top:6px}
 .nogap .gbar>*{margin-bottom:8px}
 .nogap .acts>*{margin:0 14px 12px 0}
+/* До Chrome 83 кнопка не умеет быть сеткой: рисунок ячейки встаёт слева обтеканием */
+.nogap .sl .pict{float:left;width:142px;height:92px;margin-right:14px}
+.nogap .sl .inf{min-height:92px}
+@media (orientation:portrait) and (max-width:430px){.nogap .sl .pict{width:118px}}
 @media (orientation:landscape) and (max-height:500px){.nogap #choices button+button{margin-top:0}}
 </style>
 </head>

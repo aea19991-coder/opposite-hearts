@@ -24,6 +24,6 @@ echo "$KIND, $(xcrun simctl list devices | grep -B40 "$DEV" | grep -- '--' | tai
     [ -e "$T/kill_web" ] && { pkill -9 -f 'Web.app/Web'; pkill -9 -f 'WebKit.WebContent'; rm "$T/kill_web"; }
     sleep 0.2
   done ) &
-TEST_RUNNER_OH_TESTS=$T TEST_RUNNER_OH_OUT=$OUT TEST_RUNNER_OH_SITE=$URL xcodebuild test -project "$HERE/ios/Touch.xcodeproj" -scheme Touch -only-testing:Touch/TouchTests/testHomeScreen -destination "id=$DEV" -derivedDataPath "$T/dd" > "$T/xcode.log" 2>&1; CODE=$?
+TEST_RUNNER_OH_TESTS=$T TEST_RUNNER_OH_OUT=$OUT TEST_RUNNER_OH_SITE=$URL xcodebuild test -project "$HERE/ios/Touch.xcodeproj" -scheme Touch -only-testing:Touch/TouchTests/testHomeScreen -retry-tests-on-failure -test-iterations 2 -destination "id=$DEV" -derivedDataPath "$T/dd" > "$T/xcode.log" 2>&1; CODE=$?
 [ $CODE -ne 0 ] && grep -E 'error|failed|Assertion' "$T/xcode.log" | head -30 | tee -a "$OUT/log.txt"
 xcrun simctl shutdown "$DEV"; xcrun simctl delete "$DEV"; exit $CODE

@@ -3,7 +3,7 @@
    SHOT имя (снять экран), TURN wide или tall (повернуть), TAP x y (коснуться точки экрана), DONE номер (этап закончен) */
 window.__phone = async ph => {
   T.k = 4; /* эмулятор рисует медленно, времени на прохождение внутри проверок нужно больше */
-  const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = 3500) => { await wait(700); for (let i = 0; i < 4; i++) await Promise.race([new Promise(requestAnimationFrame), wait(1500)]); say('SHOT ' + n); await wait(ms); };
+  const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = APP === 'ios' ? 6500 : 3500) => { await wait(700); for (let i = 0; i < 4; i++) await Promise.race([new Promise(requestAnimationFrame), wait(1500)]); say('SHOT ' + n); await wait(ms); };
   const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(60); } return false; };
   const turn = async wide => { if (innerWidth > innerHeight === wide) return; say('TURN ' + (wide ? 'wide' : 'tall')); say((await until(() => innerWidth > innerHeight === wide)) ? `turned ${innerWidth}x${innerHeight}` : 'NOT TURNED'); await wait(900); };
   const step = async n => { for (let i = 0; i < n; i++) { if ($('card').classList.contains('open')) $('card').click(); else if (trGo) trGo(); else if (op && op.k === 'choice' && !typing && $('choices').children.length) { $('choices').classList.remove('arm'); $('choices').children[0].click(); } else nextLine(); await wait(15); } };
@@ -21,7 +21,7 @@ window.__phone = async ph => {
       say(navigator.userAgent); await shot('menu'); const names = Object.keys(PICFILES), bad = [], t0 = Date.now(); let n = 0, q = 0; await Promise.all([1, 2, 3, 4].map(async () => { while (q < names.length) { const k = names[q++], i = new Image(); i.src = PICFILES[k]; try { await i.decode(); if (i.naturalWidth) n++; else bad.push(k); } catch (e) { bad.push(k); } } })); say(`pictures ${n} of ${names.length}, broken [${bad.join(' ')}], ${Math.round((Date.now() - t0) / 1000)} s`);
       startNew(); await shot('chapter'); await step(46); await settle_(); await shot('scene'); say(await fps('scene', 2000)); await toChoice(); await shot('choice'); await shot('choice_later'); say(wide());
       await turn(true); await shot('choice_wide'); say(wide()); openSys(); await shot('sys_wide'); showTab('save'); await shot('save_wide'); closeSys(); await turn(false);
-      openSys(); await shot('sys'); for (const k of ['rel', 'gal', 'road', 'set', 'move']) { showTab(k); await shot(k, 2500); say(k + ': ' + wide()); } closeSys(); openMenu(); await wait(500); await turn(true); await shot('menu_wide'); await turn(false);
+      openSys(); await shot('sys'); for (const k of ['rel', 'gal', 'road', 'set', 'move']) { showTab(k); await shot(k, 2500); say(k + ': ' + wide()); } closeSys(); openMenu(); await wait(500); await turn(true); await shot('menu_wide'); fresh(); await T.menu(); await T.edges(); await turn(false); await T.menu(); await T.edges(); say(T.done.join('; ')); verdict('edges'); openMenu();
     } else if (ph === 2) {
       fresh(); await T.go(['layers', 'slots', 'gallery', 'endings', 'road', 'journal', 'settings', 'back', 'zoom', ['move', 6]]); say(T.done.join('; ')); verdict('parts');
     } else if (ph === 3) {

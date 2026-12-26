@@ -6,6 +6,8 @@
   const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await wait(200); } return false; };
   const step = async n => { for (let i = 0; i < n; i++) { if ($('card').classList.contains('open')) $('card').click(); else if (trGo) trGo(); else if (op && op.k === 'choice' && !typing && $('choices').children.length) { $('choices').classList.remove('arm'); $('choices').children[0].click(); } else nextLine(); await wait(15); } };
   const at = () => S ? `${S.n}:${S.i} picks ${S.picks.length}` : 'no game', stored = async () => (await (await caches.open('oh-art')).keys()).length;
+  /* Дальше сценарий ищет кнопки самого Safari. Живая страница с погодой и сотней кнопок на медленном компьютере мешает ему, поэтому она замирает и прячется */
+  const hush = () => { window.requestAnimationFrame = () => 0; document.body.style.display = 'none'; for (let i = setTimeout(() => { }); i > 0; i--) { clearTimeout(i); clearInterval(i); } };
   addEventListener('load', async () => {
     let ph = ''; try { ph = await (await fetch('/__phase', { cache: 'no-store' })).text(); } catch (e) { } if (!ph) return;
     try {
@@ -18,6 +20,6 @@
         say(`pictures ${n} of ${Object.keys(PICFILES).length}, broken [${bad.join(' ')}]`); $('mCont').click(); await wait(900); say('CONTINUED at ' + at()); await step(90); await wait(1500); say(`went on to ${at()}, sound ${JSON.stringify(snd.info())}`); say('SHOT pwa_offline_story'); await wait(2000);
       }
     } catch (e) { say('FAILED ' + e.message + ' ' + (e.stack || '').slice(0, 300)); }
-    say('errors: ' + (err.join('; ') || 'none')); say('DONE ' + ph);
+    say('errors: ' + (err.join('; ') || 'none')); if (ph === 'tab') hush(); say('DONE ' + ph);
   });
 })();

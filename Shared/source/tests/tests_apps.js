@@ -57,6 +57,35 @@ T.shell = () => run_('inside an app', async () => {
 /* Галерея всегда с первой вкладки: она помнит, что смотрели в прошлый раз */
 const openGal_ = () => { openSys('gal'); const b = q_('[data-g="0"]'); if (b) b.click(); };
 /* 17. Кнопка «Назад», пауза, вырезы экрана */
+/* Главное меню с сохранением и без, с «Выходом» и без него: каждая кнопка целиком на экране, её ничто не закрывает, логотип не задет */
+const menuOff_ = () => [...$('mbtn').children, $('mMove')].filter(e => !e.hidden).filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1; }).map(e => e.innerText.replace(/\s+/g, ' '));
+T.menu = () => run_('menu', async () => {
+  for (const save of [0, 1]) for (const out of [0, 1]) {
+    wipe_(); if (save) { startNew(); await settle_(); } openMenu(); $('mExit').hidden = !out; $('mbtn').classList.toggle('odd', !save !== !!out); await wait_(500);
+    const all = [...$('mbtn').children, $('mMove')].filter(e => !e.hidden), n = `menu ${save ? 'with a save' : 'of a new player'}, ${out ? 'with' : 'without'} exit`;
+    A_(n + ': all on the screen', !menuOff_().length, menuOff_()); A_(n + ': nothing covers it', all.every(e => e.disabled || __top(e)), all.filter(e => !e.disabled && !__top(e)).map(e => e.id)); A_(n + ': below the logo', Math.min(...all.map(e => e.getBoundingClientRect().top)) >= $('logo').getBoundingClientRect().bottom - 1); A_(n + ': the save is there', $('mCont').hidden === !save);
+  }
+  openMenu();
+});
+/* Все экраны подряд: ни одна надпись и кнопка не выходит за край, если туда нельзя прокрутить */
+T.edges = () => run_('edges ' + innerWidth + 'x' + innerHeight, async () => {
+  const out = new Set(), TAGS = 'button,input,textarea,h1,h2,h3,p,b,small,span,dt,dd,figcaption'; let places = 0;
+  const scrolls = (e, x) => { for (let p = e.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll/.test(x ? c.overflowX : c.overflowY) && (x ? p.scrollWidth > p.clientWidth + 1 : p.scrollHeight > p.clientHeight + 1)) return true; } return false; };
+  const hidden = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.visibility === 'hidden' || +c.opacity === 0) return true; } return false; };
+  const look = name => {
+    places++; for (const e of document.querySelectorAll(TAGS)) {
+      if (!e.offsetParent || e.closest('.cam,#scene,#chars,#toast,.sr,#card:not(.open),.screen:not(.open)') || !/BUTTON|INPUT|TEXTAREA/.test(e.tagName) && !e.textContent.trim()) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || hidden(e)) continue;
+      const x = r.left < -1 || r.right > innerWidth + 1, y = r.top < -1 || r.bottom > innerHeight + 1; if (x && !scrolls(e, true) || y && !scrolls(e, false)) out.add(`${name}: ${e.tagName}${e.id ? '#' + e.id : ''} ${e.textContent.trim().slice(0, 24)} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
+    }
+  };
+  wipe_(); cfg.anim = false; cfg.cam = false; openMenu(); await wait_(400); look('new menu'); startNew(); await wait_(400); if ($('card').classList.contains('open')) look('chapter card');
+  let st = null; for (const k of Object.keys(STORY)) { st = __at(k, 2, s => { const n = advance(JSON.parse(JSON.stringify(s)), () => {}); return n.k === 'choice' && s.view.chars.length > 1 && !(s.view.bg || '').startsWith('cg_'); }, 40); if (st) break; }
+  begin(st); await wait_(300); if (typing) endType(); $('card').classList.remove('open'); $('choices').classList.remove('arm'); await wait_(1200); look('answers');
+  for (let i = 1; i < 5; i++) store.set('s' + i, store.get('auto', null)); ART.concat(PLACE).slice(0, 60).forEach(a => gal.add(a[0])); store.set('ends', ['good', 'bad', 'snow']); __roads(9); openSys(); await wait_(400); look('game menu');
+  for (const t of Object.keys(TABS)) { showTab(t); await wait_(400); look(t); const b = $('sbody'); if (b && b.scrollHeight > b.clientHeight + 4) { b.scrollTop = b.scrollHeight; await wait_(150); look(t + ' below'); } }
+  showTab('gal'); await wait_(300); const g = q_('#sbox .tile:not(:disabled)'); if (g) { g.click(); await wait_(900); look('picture'); closeViewer(); await wait_(300); } closeSys(); openMenu(); await wait_(400); look('menu');
+  A_('nothing is beyond the edge', !out.size, [...out].slice(0, 6)); A_('all the places were seen', places >= 16, places); Object.assign(cfg, { anim: true, cam: true });
+});
 T.back = () => run_('back button', async () => {
   const keep = local_(); wipe_(); openMenu(); const p = portrait(); A_('menu: nothing to close', goBack() === false); openSys('gal'); A_('closes the gallery opened from the menu', goBack() && !sysOpen() && goBack() === false); openSys(); if (p) { A_('list first', $('sys').dataset.view === 'nav'); showTab('set'); A_('from a tab to the list', goBack() && sysOpen() && $('sys').dataset.view === 'nav'); } A_('then closed', goBack() && !sysOpen());
   await goTo_('garage', 8); const at = S.n + ':' + S.i; A_('in the story it opens the menu', goBack() && sysOpen()); A_('and again goes back to the story', goBack() && !sysOpen() && S && S.n + ':' + S.i === at); showUI(false); A_('shows the hidden text first', goBack() && uiOn && !sysOpen()); openSys('jour'); A_('journal is closed', goBack() && !sysOpen()); gal.add('cg_roof'); openGal_(); q_('button.tile').click(); A_('viewer first', goBack() && !$('viewer').classList.contains('open') && sysOpen()); goBack(); A_('story is still there', S && S.n + ':' + S.i === at);
