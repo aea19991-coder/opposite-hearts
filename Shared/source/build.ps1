@@ -20,6 +20,21 @@ $h = $h.Replace('/*LOGOA*/', (Read-Src 'logo_a.txt')).Replace('/*LOGOB*/', (Read
 foreach ($p in @(@('/*STORY*/', $story), @('/*APPS*/', $apps.Trim()), @('/*ART*/', $art.Trim()), @('/*ENGINE*/', $eng.Trim()), @('/*UI*/', $ui.Trim()))) { $h = $h.Replace($p[0], $p[1]) }
 # Короткую запись inset знают движки страниц с 2021 года. На телефоне, где движок старше, без неё пропадает весь экран, поэтому здесь она раскрывается в четыре свойства
 $h = [regex]::Replace($h, '(?<=[{;\s`])inset:([^;}!`]+)', { param($m) $v = @($m.Groups[1].Value.Trim() -split '\s+'); $i = @(@(0, 0, 0, 0), @(0, 1, 0, 1), @(0, 1, 2, 1), @(0, 1, 2, 3))[$v.Count - 1]; "top:$($v[$i[0]]);right:$($v[$i[1]]);bottom:$($v[$i[2]]);left:$($v[$i[3]])" })
+# Функции min, max и clamp знают движки с 2020 года. Для более старых за каждым таким правилом ставится его копия с простыми значениями, подходящими телефону.
+# Записать простое значение перед основным мало: если внутри есть var(), старый движок принимает строку, а потом сбрасывает свойство
+function Get-Plain([string]$v) {
+  $m = [regex]::Match($v, '(?<![-\w])(min|max|clamp)\('); if (-not $m.Success) { return $v }
+  $i = $m.Index + $m.Length; $deep = 1; $part = ''; $parts = @()
+  while ($deep) { $c = $v[$i++]; if ($c -eq '(') { $deep++ } elseif ($c -eq ')') { $deep-- }; if ($deep -eq 0 -or ($deep -eq 1 -and $c -eq ',')) { $parts += $part.Trim(); $part = '' } else { $part += $c } }
+  $x = switch ($m.Groups[1].Value) { 'max' { $parts[0] } 'clamp' { $parts[0] } 'min' { (@($parts -match '%') + @($parts -match 'vh') + @($parts -match 'vw') + $parts)[0] } }
+  $x = Get-Plain $x; if ($x -match ' [-+*/] ' -and $x -notmatch '^calc\(') { $x = "calc($x)" }
+  Get-Plain ($v.Substring(0, $m.Index) + $x + $v.Substring($i))
+}
+$a = $h.IndexOf('<style>'); $b = $h.IndexOf('</style>')
+$h = $h.Substring(0, $a) + [regex]::Replace($h.Substring($a, $b - $a), '([^{}]+)\{([^{}]*)\}', {
+  param($m); $plain = @([regex]::Matches($m.Groups[2].Value, '(?:^|;)\s*([-a-z]+):([^;]*(?<![-\w])(?:min|max|clamp)\([^;]*)') | ForEach-Object { "$($_.Groups[1].Value):$(Get-Plain $_.Groups[2].Value)" })
+  if (-not $plain.Count) { return $m.Value }; $sel = ($m.Groups[1].Value -replace '(?s)/\*.*?\*/|^.*<style>', '').Trim()
+  "$($m.Value)`n@supports not (width:min(1px,2px)){${sel}{$($plain -join ';')}}" }) + $h.Substring($b)
 if ($Pre) { $h = $h.Replace("</title>`n", "</title>`n$Pre`n") }
 if ($Test) { $h = $h.Replace('</body>', "<script>`n" + (Read-Src 'tests\testkit.js') + "</script>`n</body>") }
 if ($Inject) { $h = $h.Replace('</body>', "$Inject`n</body>") }

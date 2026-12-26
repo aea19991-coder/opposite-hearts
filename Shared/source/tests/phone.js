@@ -2,6 +2,7 @@
    Приложение загружает этот файл вместе с testkit.js, tests.js и tests_apps.js и запускает __phone(номер этапа). Строки с ## сценарий читает из журнала:
    SHOT имя (снять экран), TURN wide или tall (повернуть), TAP x y (коснуться точки экрана), DONE номер (этап закончен) */
 window.__phone = async ph => {
+  T.k = 4; /* эмулятор рисует медленно, времени на прохождение внутри проверок нужно больше */
   const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = 3500) => { await wait(700); for (let i = 0; i < 4; i++) await Promise.race([new Promise(requestAnimationFrame), wait(1500)]); say('SHOT ' + n); await wait(ms); };
   const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(60); } return false; };
   const turn = async wide => { if (innerWidth > innerHeight === wide) return; say('TURN ' + (wide ? 'wide' : 'tall')); say((await until(() => innerWidth > innerHeight === wide)) ? `turned ${innerWidth}x${innerHeight}` : 'NOT TURNED'); await wait(900); };
@@ -35,8 +36,8 @@ window.__phone = async ph => {
     } else if (ph === 7) { /* сидит в главном меню */
       say('WAITING in the menu'); document.addEventListener('visibilitychange', () => setTimeout(() => say(`page ${document.visibilityState} sound ${snd.info() && snd.info().state}`), 900)); setInterval(() => say(`NOW sys ${sysOpen()} menu ${$('menu').classList.contains('open')} at ${at()}`), 1000); return;
     } else if (ph === 8) { /* перенос сохранений настоящими нажатиями: сохранить файл, стереть всё, открыть файл */
-      openSys('move'); await wait(600); say('before ' + inside(readMove(packMove()))); await tap($('vFile') ? 'vFile' : 'vShare'); say('ASKED to save'); await until(() => said(), 40000); say('SAVED ' + said()); await shot('move_saved', 2000);
-      const was = at(); wipe_(); openMenu(); openSys('move'); await wait(500); say('erased, continue ' + !$('mCont').hidden); await tap('vOpen'); say('ASKED to open'); await until(() => $('vTake'), 40000); say('READ ' + said()); await shot('move_read', 2000); if ($('vTake')) { $('vTake').click(); await wait(600); say('TAKEN ' + said()); closeSys(); say('continue ' + !$('mCont').hidden); } say(was);
+      openSys('move'); await wait(600); say('before ' + inside(readMove(packMove()))); await tap($('vFile') ? 'vFile' : 'vShare'); say('ASKED to save'); await until(() => said(), 120000); say('SAVED ' + said()); await shot('move_saved', 2000);
+      const was = at(); wipe_(); openMenu(); openSys('move'); await wait(500); say('erased, continue ' + !$('mCont').hidden); await tap('vOpen'); say('ASKED to open'); await until(() => $('vTake'), 120000); say('READ ' + said()); await shot('move_read', 2000); if ($('vTake')) { $('vTake').click(); await wait(600); say('TAKEN ' + said()); closeSys(); say('continue ' + !$('mCont').hidden); } say(was);
     } else if (ph === 9) { /* играет настоящими касаниями в середине истории, когда сцена сменилась уже много раз: окно с текстом, ответы, верхние кнопки */
       wipe_(); openMenu(); cfg.speed = 0; startNew(); await step(520); await settle_(); const all = 24, lost = []; let ok = 0, from = S.picks.length;
       for (let i = 0; i < all; i++) {

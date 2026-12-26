@@ -1,5 +1,6 @@
 /* ===== ДВИЖОК ===== */
 const $ = id => document.getElementById(id), ROOT = document.documentElement;
+{ const f = document.createElement('div'); f.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden'; f.innerHTML = '<b></b><b></b>'; document.body.appendChild(f); if (!f.scrollHeight) ROOT.classList.add('nogap'); f.remove(); } /* см. конец стилей */
 /* Голоса. a t y r m e и b o n стоят на экране, k u d q p только говорят, x — случайный человек, его имя написано прямо в строке сценария */
 const NAMES = { a: 'Аой', t: 'Такуми', y: 'Юи', r: 'Рё', m: 'Мики', e: 'Эран', b: 'Сакаи', o: 'Ода', n: 'Нао', k: 'Кадзу', u: 'Тору', d: 'Дежурная', q: 'Мама', p: 'Отец Юи' };
 const KANA = { a: 'アオイ', t: 'タクミ', y: 'ユイ', r: 'リョウ', m: 'ミキ', e: 'エラン', b: 'サカイ', o: 'オダ', n: 'ナオ', k: 'カズ', u: 'トオル', d: 'FM 88,4', q: 'お母さん', p: '森田' };
