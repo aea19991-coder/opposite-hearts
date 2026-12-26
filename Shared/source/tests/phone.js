@@ -3,9 +3,9 @@
    SHOT имя (снять экран), TURN wide или tall (повернуть), TAP x y (коснуться точки экрана), DONE номер (этап закончен) */
 window.__phone = async ph => {
   T.k = 4; /* эмулятор рисует медленно, времени на прохождение внутри проверок нужно больше */
-  const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = APP === 'ios' ? 6500 : 3500) => { await wait(700); await until(() => !drawing && !LINE.length && [...document.images].every(i => i.complete), 25000); for (let i = 0; i < 14; i++) await Promise.race([new Promise(requestAnimationFrame), wait(1500)]); say('SHOT ' + n); await wait(ms); };
+  const say = m => console.log('## ' + m), wait = wait_, shot = async (n, ms = 3500) => { await wait(700); await until(() => !drawing && !LINE.length && [...document.images].every(i => i.complete), 25000); for (let i = 0; i < 14; i++) await Promise.race([new Promise(requestAnimationFrame), wait(1500)]); window.__shot = ''; say('SHOT ' + n); if (APP === 'ios') await until(() => window.__shot === 'shot_' + n, 200000); else await wait(ms); };
   const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(60); } return false; };
-  const turn = async wide => { if (innerWidth > innerHeight === wide) return; say('TURN ' + (wide ? 'wide' : 'tall')); say((await until(() => innerWidth > innerHeight === wide)) ? `turned ${innerWidth}x${innerHeight}` : 'NOT TURNED'); const t = Date.now(); if (!(await until(() => Math.abs($('stage').clientWidth - innerWidth) < 2, 8000))) say(`WIDTH OF THE PAGE ${$('stage').clientWidth} INSTEAD OF ${innerWidth}`); else if (Date.now() - t > 200) say(`laid out ${Date.now() - t} ms later`); await wait(900); };
+  const turn = async wide => { if (innerWidth > innerHeight === wide) return; say('TURN ' + (wide ? 'wide' : 'tall')); say((await until(() => innerWidth > innerHeight === wide)) ? `turned ${innerWidth}x${innerHeight}` : 'NOT TURNED'); const t = Date.now(), e = $('stage'); if (!(await until(() => Math.abs(e.clientWidth - innerWidth) < 2 && Math.abs(e.clientHeight - innerHeight) < 2, 25000))) say(`THE PAGE IS STILL ${e.clientWidth}x${e.clientHeight}, THE WINDOW ${innerWidth}x${innerHeight}`); else if (Date.now() - t > 200) say(`laid out ${Date.now() - t} ms later`); await wait(900); };
   const step = async n => { for (let i = 0; i < n; i++) { if ($('card').classList.contains('open')) $('card').click(); else if (trGo) trGo(); else if (op && op.k === 'choice' && !typing && $('choices').children.length) { $('choices').classList.remove('arm'); $('choices').children[0].click(); } else nextLine(); await wait(15); } };
   const toChoice = async () => { for (let i = 0; i < 900; i++) { if (op && op.k === 'choice' && !typing && $('choices').children.length) return true; if ($('card').classList.contains('open')) $('card').click(); else if (trGo) trGo(); else nextLine(); await wait(12); } return false; };
   const at = () => S ? `${S.n}:${S.i} picks ${S.picks.length}` : 'no game', css = n => getComputedStyle(ROOT).getPropertyValue(n).trim();
@@ -49,6 +49,7 @@ window.__phone = async ph => {
         const seen_ = __top(e); await tap(e); if (await until(done, 12000)) ok++; else lost.push(`${place} ${shown} ${e.id || e.innerText.slice(0, 20)}${seen_ ? '' : ' COVERED'}`); if (sysOpen()) closeSys();
       }
       await shot('tapped'); say(`answers by hand ${S.picks.length - from}, scenes by now ${zTop}`); say(`REAL TAPS ${ok} of ${all}, lost [${lost.join('; ')}]`);
+      if (innerWidth > innerHeight) { say(wide()); openSys(); await shot('sys_lying'); showTab('save'); await shot('save_lying'); closeSys(); openMenu(); await wait(2500); await shot('menu_lying'); fresh(); await T.menu(); await T.edges(); say(T.done.join('; ')); verdict('edges'); }
     }
     say('DONE ' + ph);
   } catch (e) { say('FAILED ' + e.message + ' ' + (e.stack || '').slice(0, 300)); say('DONE ' + ph); }

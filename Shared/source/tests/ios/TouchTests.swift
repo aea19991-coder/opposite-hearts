@@ -80,6 +80,7 @@ final class TouchTests: XCTestCase {
                 if !line.hasPrefix("NOW") { note(line) }
                 if line.hasPrefix("SHOT ") {
                     shot(String(line.dropFirst(5)))
+                    try? Data().write(to: dir.appendingPathComponent("shot_" + line.dropFirst(5))) // страница ждёт этого файла и только потом идёт дальше
                 } else if line.hasPrefix("TAP ") {
                     let p = line.split(separator: " ").dropFirst().compactMap { Double($0) }
                     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p[0] / scale, dy: p[1] / scale)).tap()
@@ -127,11 +128,18 @@ final class TouchTests: XCTestCase {
 
     func testTaps() throws {
         guard env["OH_SITE"] == nil else { throw XCTSkip("Эту проверку запускает phone_ios.sh") }
-        note("-- игра настоящими касаниями")
+        // Поворачивать iPad может только палец или рука, приложению система этого не разрешает. Поэтому лёжа он проверяется здесь
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        if pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(5)
+        }
+        note("-- игра настоящими касаниями\(pad ? ", экран лежит" : "")")
         start(9)
         follow("REAL TAPS", 420)
         check("каждое касание сработало", last, "24 of 24, lost []")
-        follow("DONE 9", 30)
+        follow("DONE 9", 240)
+        if pad { XCUIDevice.shared.orientation = .portrait }
         finish()
     }
 

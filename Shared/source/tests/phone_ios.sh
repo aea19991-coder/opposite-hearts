@@ -12,7 +12,7 @@ size() { sips -g "$1" "$2" 2>/dev/null | awk -v k="$1:" '$1 == k {print $2}'; }
 # Экран в лежачем положении симулятор отдаёт боком, такой снимок поворачивается
 shot() { local f=$OUT/$1.png i; rm -f "$f"; for i in 1 2 3; do sim 90 io screenshot "$f"; [ -s "$f" ] && break; sleep 3; done; [ -s "$f" ] || { note "  снимок $1 не получился"; return; }; case "$1" in *wide*) [ "$(size pixelWidth "$f")" -lt "$(size pixelHeight "$f")" ] && sips -r 270 "$f" >/dev/null 2>&1 ;; esac; }
 run() { local i; for i in 1 2 3; do SIMCTL_CHILD_OH_TESTS=$T lim 120 xcrun simctl launch ${1+"$@"} "$DEV" $ID >> "$HOST" 2>&1 && return 0; note "запуск: попытка $i не удалась"; sleep 5; done; BAD=$((BAD + 1)); return 1; }
-clean() { : > "$T/log.txt"; SEEN=0; }
+clean() { : > "$T/log.txt"; rm -f "$T"/shot_*; SEEN=0; }
 # Медленный компьютер иногда не успевает закрыть игру, и вместо нового запуска на экран возвращается старая. Поэтому сценарий ждёт, пока страница отзовётся
 up() { local end=$((SECONDS + ${OH_WAIT:-120})); while [ $SECONDS -lt $end ]; do grep -q '## PAGE' "$T/log.txt" && return 0; sleep 1; done; return 1; }
 start() { local i; echo "__phone($1);" > "$T/z_run.js"; note "== этап $1"; for i in 1 2 3; do sim 60 terminate $ID; clean; run --terminate-running-process; up && return 0; note "страница не отозвалась, попытка $i"; shot "silent_$1_$i"; done; BAD=$((BAD + 1)); return 1; }
@@ -24,7 +24,7 @@ follow() {
       SEEN=$((SEEN + 1))
       case "$line" in *'## '*) line=${line#*## } ;; error*|warn*) note "  $line"; continue ;; *) continue ;; esac
       case "$line" in NOW*) echo "$line" >> "$LOG" ;; *) note "$line" ;; esac
-      case "$line" in 'SHOT '*) shot "$PRE${line#SHOT }" ;; 'NOT TURNED'*) BAD=$((BAD + 1)) ;; esac
+      case "$line" in 'SHOT '*) shot "$PRE${line#SHOT }"; : > "$T/shot_${line#SHOT }" ;; 'NOT TURNED'*) case "$KIND" in iPad*) note "  на iPad приложению поворачивать экран нельзя, лёжа он проверяется вместе с касаниями" ;; *) BAD=$((BAD + 1)) ;; esac ;; esac
       case "$line" in "$1"*) LAST=$line; return 0 ;; esac
     done < <(tail -n +$((SEEN + 1)) "$T/log.txt" 2>/dev/null)
     sleep 0.3
@@ -44,14 +44,14 @@ xcrun simctl install "$DEV" "$APP" && note "установлено, рисунк
 . "$HERE/ios/touch.sh"; calm; note "загрузка компьютера перед началом: $(sysctl -n vm.loadavg | awk '{print $2}')"
 over() { note "отчётов о падении: $(find ~/Library/Logs/DiagnosticReports -name 'OppositeHearts*' -newer "$T/testkit.js" 2>/dev/null | wc -l | tr -d ' ')"; note "== конец. $1"; xcrun simctl shutdown "$DEV"; xcrun simctl delete "$DEV"; [ $BAD -eq 0 ]; exit; }
 
-if [ "$QUICK" != play ]; then start 1; follow 'DONE 1' 1500; fi
+if [ "$QUICK" != play ]; then start 1; follow 'DONE 1' 2700; fi
 if [ "$QUICK" != quick ]; then start 2; follow 'DONE 2' 1200; start 3; follow 'DONE 3' 3000; fi
 if [ "$QUICK" = play ]; then over "Плохого: $BAD"; fi
 start 4; follow 'LEFT at' 240; LEFT=${LAST#LEFT at }; follow 'DONE 4' 60
-start 5; follow 'CONTINUED at' 120; check 'после закрытия игра продолжается с того же места' "${LAST#CONTINUED at }" "$LEFT"; follow 'DONE 5' 300
+start 5; follow 'CONTINUED at' 120; check 'после закрытия игра продолжается с того же места' "${LAST#CONTINUED at }" "$LEFT"; follow 'DONE 5' 600
 
 note '-- система закрывает движок страниц посреди истории'
-start 6; follow 'WAITING at' 120; LEFT=${LAST#WAITING at }; PRE=engine_; pkill -9 -f 'WebKit.WebContent'; follow 'RESUMED at' 120; R=${LAST#RESUMED at }; check 'история открылась на той же реплике' "${R%% menu*}" "$LEFT"; follow 'DONE 6' 120; PRE=
+start 6; follow 'WAITING at' 120; LEFT=${LAST#WAITING at }; PRE=engine_; pkill -9 -f 'WebKit.WebContent'; follow 'RESUMED at' 120; R=${LAST#RESUMED at }; check 'история открылась на той же реплике' "${R%% menu*}" "$LEFT"; follow 'DONE 6' 300; PRE=
 
 note '-- свернуть и вернуться'
 start 6; follow 'WAITING at' 120; LEFT=${LAST#WAITING at }; sim 90 launch com.apple.Preferences; sleep 8; shot home
@@ -61,12 +61,12 @@ SEEN=$(wc -l < "$T/log.txt" | tr -d ' '); run; follow 'NOW' 60; sleep 3; SEEN=$(
 
 note '-- система выгружает свёрнутую игру из памяти'
 sim 90 launch com.apple.Preferences; sleep 8; pkill -9 -f 'OppositeHearts.app/OppositeHearts'; sleep 3; check 'процесса больше нет' "$(pgrep -f 'OppositeHearts.app/OppositeHearts' >/dev/null && echo есть || echo нет)" нет
-clean; PRE=killed_; run; follow 'RESUMED at' 120; R=${LAST#RESUMED at }; check 'открылась на той же реплике' "${R%% menu*}" "$LEFT"; follow 'DONE 6' 120; PRE=
+clean; PRE=killed_; run; follow 'RESUMED at' 120; R=${LAST#RESUMED at }; check 'открылась на той же реплике' "${R%% menu*}" "$LEFT"; follow 'DONE 6' 300; PRE=
 
 # Касаться экрана и нажимать кнопки системных окон умеет только XCTest. Запускает и закрывает игру и здесь сценарий, проверка просит об этом файлом
 ( while [ ! -e "$T/stop" ]; do
-    [ -e "$T/close_app" ] && { sim 40 terminate $ID; rm "$T/close_app"; }
-    [ -e "$T/start_app" ] && { SIMCTL_CHILD_OH_TESTS=$T lim 120 xcrun simctl launch "$DEV" $ID >> "$HOST" 2>&1; rm "$T/start_app"; }
+    [ -e "$T/close_app" ] && { sim 55 terminate $ID; rm "$T/close_app"; }
+    [ -e "$T/start_app" ] && { SIMCTL_CHILD_OH_TESTS=$T lim 120 xcrun simctl launch --terminate-running-process "$DEV" $ID >> "$HOST" 2>&1; rm "$T/start_app"; }
     sleep 0.2
   done ) &
 sim 60 terminate $ID; touch_build; touch_run testTaps; TAPS=$?; touch_run testFiles; FILES=$?

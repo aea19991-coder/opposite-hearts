@@ -44,8 +44,19 @@ final class SelfTestLog: NSObject, WKScriptMessageHandler {
         let line = "\(message.body)"
         write(line)
         if line.hasPrefix("log ## TURN "), #available(iOS 16, *) { turn(wide: line.hasSuffix("wide"), message.webView?.window?.windowScene) }
+        if line.hasPrefix("log ## SHOT "), let web = message.webView { tell(web, when: "shot_" + line.dropFirst(12)) }
         // Пока открыто системное окно, кнопки ищут в нём: сотня надписей самой игры только замедляет поиск
         if line.hasPrefix("log ## ASKED ") { message.webView?.accessibilityElementsHidden = true }
+    }
+
+    /// Снимок экрана на медленном компьютере делается долго. Когда он готов, сценарий кладёт рядом файл shot_имя, и только тогда страница идёт дальше
+    private func tell(_ web: WKWebView, when name: String) {
+        let done = url.deletingLastPathComponent().appendingPathComponent(name).path
+        Task { @MainActor [weak web] in
+            for _ in 0..<1100 where !FileManager.default.fileExists(atPath: done) { try? await Task.sleep(nanoseconds: 200_000_000) }
+            try? FileManager.default.removeItem(atPath: done)
+            web?.evaluateJavaScript("window.__shot = '\(name)'", completionHandler: nil)
+        }
     }
 
     /// Поворот корпуса симулятору недоступен, поэтому приложение поворачивает экран само
