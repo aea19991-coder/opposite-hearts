@@ -65,4 +65,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.answer(200, kind + ('; charset=utf-8' if kind.startswith('text/') else ''), body)
 
 
-http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+class Server(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """Браузер вправе оборвать загрузку на середине, в журнале это не ошибка"""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
+Server(('127.0.0.1', PORT), Handler).serve_forever()

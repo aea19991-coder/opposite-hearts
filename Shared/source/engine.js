@@ -137,6 +137,8 @@ function mile(s) { if (s.re) return; const m = store.get('road', {}); m[s.n + ':
 const atMile = key => { const m = store.get('road', {})[key]; return m ? replay(m[1], (s, o) => o.k === 'ch' && s.n + ':' + s.i === key && s.picks.length === m[1].length) : null; };
 
 /*SOUND*/
+/* Размер экрана изменился. iPhone при повороте сначала сообщает новый размер окна и только потом раскладывает страницу, поэтому здесь ждут и того и другого */
+const onSize = f => { addEventListener('resize', f); if (window.ResizeObserver) new ResizeObserver(f).observe($('stage')); };
 /* ---------- Погода и воздух ----------
    Задний холст за персонажами: дальний и средний слой, брызги, листья. Передний, половинного размера: близкие капли и крупный снег */
 const fx = (() => {
@@ -175,7 +177,7 @@ const fx = (() => {
   function draw(ms) { raf = 0; if (idle()) return; const t = ms / 1000, dt = Math.min(.05, Math.max(0, t - last)); last = t; wipe(); if (mode === 'rain') rain(dt); else if (mode === 'snow') snow(dt, t); if (air === 'leaf') leaves(dt, t); else if (air === 'dust') dust(dt, t); raf = requestAnimationFrame(draw); }
   function run() { cancelAnimationFrame(raf); raf = 0; if (idle()) { if (!held) wipe(); return; } raf = requestAnimationFrame(draw); }
   function set(m, a, wet) { m = m || 'none'; a = a || ''; splash = !!wet; const z = size(); if (m !== mode || a !== air || z) { mode = m; air = a; seed(); } run(); }
-  addEventListener('resize', () => { if (size()) { seed(); run(); } });
+  onSize(() => { if (size()) { seed(); run(); } });
   return { set, run, hold(v) { if (held !== v) { held = v; run(); } }, info: () => ({ mode, air, n: P.length + N.length + F.length, on: !!raf }) };
 })();
 /* Лёгкий сдвиг камеры за мышью: фон и персонажи сдвигаются по-разному, и у кадра появляется глубина */
@@ -352,7 +354,7 @@ document.addEventListener('keydown', e => {
   if ('aф'.includes(l)) setAuto(!auto); else if ('sы'.includes(l)) setSkip(!skip); else if ('hр'.includes(l)) showUI(!uiOn); else if ('lд'.includes(l)) openSys('log'); else if ('jо'.includes(l)) openSys('jour'); else if ('rк'.includes(l)) openSys('rel'); else if ('mь'.includes(l)) openSys('road');
 });
 let fitT = 0; const refit = () => { fitPics(); if (S && shown) showChars(); };
-let wasP = portrait(); addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(refit, 60); fitPics(); if (portrait() === wasP) return; wasP = portrait(); cam.reset(); if ($('menu').classList.contains('open')) menuPic(); });
+let wasP = portrait(); onSize(() => { clearTimeout(fitT); fitT = setTimeout(refit, 60); fitPics(); if (portrait() === wasP) return; wasP = portrait(); cam.reset(); if ($('menu').classList.contains('open')) menuPic(); });
 
 /* ---------- Самопроверка: selfTest(20000) в консоли прогоняет случайные прохождения ---------- */
 function selfTest(n = 20000) {

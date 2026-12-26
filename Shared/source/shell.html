@@ -387,6 +387,11 @@ button.tile:hover{box-shadow:0 0 0 2px var(--amber)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;padding:9px 0;min-height:52px;font-size:16.5px;flex-wrap:wrap}
 label.row{cursor:pointer;flex-wrap:nowrap}
 input[type=range]{width:min(290px,48%);height:30px;accent-color:var(--amber);cursor:pointer}
+/* До Chrome 93 ползунок нельзя покрасить одной строкой: на старых телефонах он рисуется здесь */
+@supports not (accent-color:red){
+ input[type=range]{-webkit-appearance:none;background:linear-gradient(#ffffff40,#ffffff40) center/100% 5px no-repeat}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--amber)}
+}
 .sw{appearance:none;-webkit-appearance:none;flex:none;width:58px;height:30px;background:#171a48;box-shadow:inset 0 0 0 1px #4d53a3;position:relative;cursor:pointer;transform:skewX(-10deg);transition:.18s}
 .sw::before{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;background:#8b91cc;transition:.18s}
 .sw:checked{background:#5a3d1d;box-shadow:inset 0 0 0 1px var(--amber)}
@@ -601,11 +606,18 @@ input[type=range]{width:min(290px,48%);height:30px;accent-color:var(--amber);cur
 .nogap .fin>div:not(.pict)>*+*{margin-top:6px}
 .nogap .gbar>*{margin-bottom:8px}
 .nogap .acts>*{margin:0 14px 12px 0}
-/* До Chrome 83 кнопка не умеет быть сеткой: рисунок ячейки встаёт слева обтеканием */
+.nogap #card h2{margin-top:8px}
+.nogap #mfoot>*+*{margin-top:10px}
+.nogap .inf>*+*{margin-top:3px}
+.nogap .folk i{margin-right:14px}
+.nogap .vbar>*+*{margin-left:8px}
+@media (max-width:700px){.nogap .t-set .seg{margin-top:10px}}
+/* До Chrome 83 кнопка не умеет быть сеткой: рисунок ячейки встаёт слева обтеканием. Обтекание работает, только если сетка снята явно */
+.nogap .sl{display:block}
 .nogap .sl .pict{float:left;width:142px;height:92px;margin-right:14px}
 .nogap .sl .inf{min-height:92px}
 @media (orientation:portrait) and (max-width:430px){.nogap .sl .pict{width:118px}}
-@media (orientation:landscape) and (max-height:500px){.nogap #choices button+button{margin-top:0}}
+@media (orientation:landscape) and (max-height:500px){.nogap #choices button+button{margin-top:0}.nogap #mfoot>*+*{margin-top:3px}}
 </style>
 </head>
 <body>
