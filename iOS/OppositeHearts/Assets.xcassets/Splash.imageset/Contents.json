@@ -1,0 +1,7 @@
+{
+  "images" : [
+    { "idiom" : "universal", "filename" : "splash_wide.jpg" },
+    { "idiom" : "universal", "width-class" : "compact", "height-class" : "regular", "filename" : "splash_tall.jpg" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

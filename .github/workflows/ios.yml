@@ -1,0 +1,67 @@
+name: iOS
+# Собирает приложение для iPhone и iPad, проверяет его в симуляторах и готовит неподписанный IPA
+on:
+  push:
+    branches: [main]
+    paths: ['iOS/**', 'Shared/**', '.github/report.sh', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: true
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+jobs:
+  check:
+    name: Проверка, ${{ matrix.device }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: iphone, os: macos-26, device: 'iPhone 17', quick: '' }
+          - { id: ipad, os: macos-26, device: 'iPad (A16)', quick: quick }
+          - { id: iphone-se, os: macos-15, device: 'iPhone SE (3rd generation)', quick: quick }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Сборка для симулятора
+        run: |
+          mkdir -p report; xcodebuild -version | tee report/build.txt
+          xcodebuild -project iOS/OppositeHearts.xcodeproj -scheme OppositeHearts -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee -a report/build.txt; exit ${PIPESTATUS[0]}
+      - name: Проверка в симуляторе
+        run: bash Shared/source/tests/phone_ios.sh build/Build/Products/Debug-iphonesimulator/OppositeHearts.app report "${{ matrix.device }}" ${{ matrix.quick }}
+      - name: Результаты
+        if: always()
+        run: bash .github/report.sh report ios-${{ matrix.id }}
+  site:
+    name: Веб-версия на главном экране
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Проверка в симуляторе
+        run: bash Shared/source/tests/phone_ios_pwa.sh iOS/PWA report 'iPhone 17'
+      - name: Результаты
+        if: always()
+        run: bash .github/report.sh report ios-site
+  ipa:
+    name: IPA без подписи
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Сборка для настоящих устройств
+        run: |
+          mkdir -p report; xcodebuild -version | tee report/build.txt
+          xcodebuild -project iOS/OppositeHearts.xcodeproj -scheme OppositeHearts -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= -quiet build 2>&1 | tee -a report/build.txt; exit ${PIPESTATUS[0]}
+      - name: Упаковка и сверка рисунков с исходными
+        run: |
+          APP=build/Build/Products/Release-iphoneos/OppositeHearts.app; mkdir Payload; cp -R "$APP" Payload/
+          diff -r Shared/game/art Payload/OppositeHearts.app/game/art && cmp Shared/game/index.html Payload/OppositeHearts.app/game/index.html && echo "рисунков: $(ls Payload/OppositeHearts.app/game/art | wc -l), все совпали с исходными" | tee -a report/build.txt || exit 1
+          ls Payload/OppositeHearts.app Payload/OppositeHearts.app/game | tee -a report/build.txt; plutil -p Payload/OppositeHearts.app/Info.plist | tee -a report/build.txt; lipo -info Payload/OppositeHearts.app/OppositeHearts | tee -a report/build.txt
+          zip -q -r -0 OppositeHearts_unsigned.ipa Payload; shasum -a 256 OppositeHearts_unsigned.ipa | tee -a report/build.txt; split -b 90m OppositeHearts_unsigned.ipa report/ipa.part_
+      - name: Результаты
+        if: always()
+        run: bash .github/report.sh report ios-ipa

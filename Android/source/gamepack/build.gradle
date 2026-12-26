@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.asset-pack'
+}
+
+assetPack {
+    packName = 'gamepack'
+    dynamicDelivery {
+        deliveryType = 'install-time'
+    }
+}
+
+// Набор для Google Play собирается из той же папки Shared/game
+def copyGame = tasks.register('copyGame', Sync) {
+    from('../../../Shared/game') {
+        include 'index.html', 'art/**'
+    }
+    into 'src/main/assets'
+}
+tasks.configureEach {
+    if (name != 'copyGame') dependsOn copyGame
+}

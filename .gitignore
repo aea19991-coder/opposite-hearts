@@ -1,0 +1,12 @@
+# Готовые сборки и временные файлы в хранилище исходников не попадают
+Windows/*.exe
+Windows/source/bin/
+Android/*.apk
+Android/*.aab
+iOS/*.ipa
+# Рисунки веб-версии те же, что в Shared/game/art. Сценарий site.yml берёт их оттуда
+iOS/PWA/art/
+Shared/game/test.html
+Shared/game/*.js
+.DS_Store
+xcuserdata/

@@ -1,0 +1,29 @@
+name: Сайт
+# Выкладывает веб-версию (PWA), которую можно поставить на главный экран iPhone. Рисунки берутся из общей папки игры
+on:
+  push:
+    branches: [main]
+    paths: ['iOS/PWA/**', 'Shared/game/art/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp -r Shared/game/art iOS/PWA/art
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: iOS/PWA
+      - id: deployment
+        uses: actions/deploy-pages@v5

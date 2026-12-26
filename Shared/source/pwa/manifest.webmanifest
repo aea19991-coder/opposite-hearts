@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "OPPOSITE HEARTS",
+  "short_name": "Opposite Hearts",
+  "description": "Оппозитные чувства. Визуальная новелла: Япония, ноябрь, две Subaru и 14 концовок.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0a0b1c",
+  "theme_color": "#0a0b1c",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/mask_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/shot_wide.jpg", "sizes": "1920x1080", "type": "image/jpeg", "form_factor": "wide", "label": "Главное меню" },
+    { "src": "icons/shot_tall.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "Главное меню на телефоне" }
+  ]
+}

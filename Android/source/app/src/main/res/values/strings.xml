@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">OPPOSITE HEARTS</string>
+    <string name="back_again">Нажмите «Назад» ещё раз, чтобы выйти</string>
+    <string name="share_title">Отправить сохранения</string>
+    <string name="no_space">Игра не может записать сохранение. Проверьте, есть ли на телефоне свободное место.</string>
+    <string name="no_memory">Телефону не хватает памяти, и система несколько раз подряд закрыла игру. Прохождение сохранено. Закройте другие приложения и запустите игру ещё раз.</string>
+    <string name="no_webview">Не получилось запустить Android System WebView. Он нужен, чтобы показать игру. Обновите или включите его в Google Play и запустите игру ещё раз.</string>
+    <string name="old_webview">На телефоне старая версия Android System WebView (%1$d). С ней игра может показываться неправильно. Обновите это приложение в Google Play.</string>
+    <string name="update">Обновить</string>
+    <string name="go_on">Продолжить так</string>
+</resources>

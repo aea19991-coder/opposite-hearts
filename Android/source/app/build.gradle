@@ -1,0 +1,86 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Сама игра одна на все платформы и лежит в Shared/game. Номер версии тоже один, из него получается и versionCode: 2.2.1 -> 20201
+def shared = file('../../../Shared')
+def gameVersion = new File(shared, 'source/version.txt').text.trim()
+def numbers = gameVersion.tokenize('.')*.toInteger()
+
+// Ключ, которым подписано приложение. Без него сборка тоже работает, но файл получится неподписанным
+def keyFile = rootProject.file('keystore/keystore.properties')
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'com.oppositehearts.game'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'com.oppositehearts.game'
+        minSdk 24
+        targetSdk 36
+        versionCode numbers[0] * 10000 + numbers[1] * 100 + numbers[2]
+        versionName gameVersion
+    }
+
+    signingConfigs {
+        if (keyFile.exists()) {
+            release {
+                storeFile rootProject.file("keystore/${keys.storeFile}")
+                storePassword keys.storePassword
+                keyAlias keys.keyAlias
+                keyPassword keys.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keyFile.exists()) signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix '.test' // проверочная сборка ставится рядом с настоящей и её сохранений не трогает
+        }
+    }
+
+    // direct: APK для установки вручную, игра внутри. store: AAB для Google Play, игра приезжает вместе с приложением отдельным набором (gamepack), потому что основной модуль там ограничен 200 МБ
+    flavorDimensions = ['delivery']
+    productFlavors {
+        direct {
+            dimension 'delivery'
+        }
+        store {
+            dimension 'delivery'
+        }
+    }
+    assetPacks = [':gamepack']
+
+    sourceSets {
+        direct.assets.srcDirs = [new File(shared, 'game')]
+        directDebug.assets.srcDirs = [new File(shared, 'source/tests')]
+    }
+
+    androidResources {
+        // Рисунки кладутся в приложение байт в байт
+        noCompress += ['jpg', 'jpeg', 'png', 'webp']
+        ignoreAssetsPattern '!test.html'
+    }
+
+    packaging {
+        resources.excludes += ['META-INF/**']
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+}
