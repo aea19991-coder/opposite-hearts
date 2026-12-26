@@ -79,7 +79,7 @@ function sprite(id, emo, face) {
     const q = E[emo]; return `<svg viewBox="${c.fx - .45 * H} ${-.04 * H} ${.9 * H} ${1.25 * H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image ${src(id, 'href')} width="${c.w}" height="${c.h}"/>${q ? `<image ${src(id + '_' + emo, 'href')} x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}"/>` : ''}</svg>`;
   }
   const k = c.size / H; /* рамка .ch вдвое выше своей ширины, поэтому по горизонтали множитель 2 */
-  return `<div class="sp" style="width:${pc(c.w * k * 200)};left:${pc(50 - c.cx * k * 200)};top:${pc(c.top * 100)};aspect-ratio:${c.w}/${c.h}"><img ${src(id)} alt="" decoding="sync">${Object.keys(E).map(n => { const q = E[n]; return `<img class="face${n === emo ? ' on' : ''}" data-e="${n}" ${src(id + '_' + n)} alt="" decoding="sync" style="left:${pc(q[0] / c.w * 100)};top:${pc(q[1] / c.h * 100)};width:${pc(q[2] / c.w * 100)};height:${pc(q[3] / c.h * 100)}">`; }).join('')}</div>`;
+  return `<div class="sp" style="width:${pc(c.w * k * 200)};left:${pc(50 - c.cx * k * 200)};top:${pc(c.top * 100)};aspect-ratio:${c.w}/${c.h};--hw:${+(c.h / c.w).toFixed(4)}"><img ${src(id)} alt="" decoding="sync">${Object.keys(E).map(n => { const q = E[n]; return `<img class="face${n === emo ? ' on' : ''}" data-e="${n}" ${src(id + '_' + n)} alt="" decoding="sync" style="left:${pc(q[0] / c.w * 100)};top:${pc(q[1] / c.h * 100)};width:${pc(q[2] / c.w * 100)};height:${pc(q[3] / c.h * 100)}">`; }).join('')}</div>`;
 }
 function setFace(box, emo) { box.querySelectorAll('.face').forEach(f => f.classList.toggle('on', f.dataset.e === emo)); }
 /* Если такого выражения лица у персонажа нет, берётся самое близкое */
