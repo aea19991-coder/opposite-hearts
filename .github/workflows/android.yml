@@ -37,11 +37,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # С графикой swiftshader эмулятор Android 14 и 16 падает сам (Segmentation fault), как только страница начинает рисовать
+          # Экраны разные: высокий, почти квадратный (раскладной), маленький, планшет. На Android 9 и 11 старые движки страниц, 69 и 83.
+          # Графика подобрана опытом: с другой эмулятор либо падает сам (Segmentation fault), либо замирает
           - { api: 36, w: 1080, h: 2400, dpi: 420, gpu: swangle_indirect, quick: '' }
-          - { api: 34, w: 720, h: 1280, dpi: 320, gpu: swangle_indirect, quick: '' }
+          - { api: 35, w: 1080, h: 1350, dpi: 256, gpu: swangle_indirect, quick: quick }
+          - { api: 34, w: 720, h: 1280, dpi: 320, gpu: lavapipe, quick: quick }
           - { api: 31, w: 1600, h: 2560, dpi: 320, gpu: swiftshader_indirect, quick: quick }
-          - { api: 28, w: 1080, h: 1920, dpi: 420, gpu: swiftshader_indirect, quick: quick }
+          - { api: 30, w: 1080, h: 2400, dpi: 420, gpu: swiftshader_indirect, quick: quick }
+          - { api: 28, w: 1080, h: 1920, dpi: 420, gpu: swangle_indirect, quick: quick }
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:

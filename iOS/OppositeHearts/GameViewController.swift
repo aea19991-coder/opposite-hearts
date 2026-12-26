@@ -1,6 +1,19 @@
 import UIKit
 import WebKit
 
+/// Просьба к системе не усыплять свёрнутую игру, пока дописываются сохранения
+@MainActor private final class Awake {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init() { id = UIApplication.shared.beginBackgroundTask { [weak self] in self?.end() } }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, UIScrollViewDelegate {
     /// Идёт история, а не открыто меню
     private(set) var playing = false
@@ -117,10 +130,8 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         guard isViewLoaded else { return }
         if on {
             js("OHPAUSE(1)")
-            let app = UIApplication.shared
-            var id = UIBackgroundTaskIdentifier.invalid
-            id = app.beginBackgroundTask { app.endBackgroundTask(id) }
-            saves.flush { app.endBackgroundTask(id) }
+            let awake = Awake()
+            saves.flush { awake.end() }
         } else if fell {
             fell = false
             open()

@@ -24,11 +24,17 @@ final class TouchTests: XCTestCase {
     }
 
     private func check(_ name: String, _ got: String, _ want: String) {
-        if got == want { note("ХОРОШО: \(name)") } else { bad += 1; note("ПЛОХО: \(name): «\(got)» вместо «\(want)»") }
+        if got == want, !want.isEmpty { note("ХОРОШО: \(name)") } else { bad += 1; note("ПЛОХО: \(name): «\(got)» вместо «\(want)»") }
     }
 
     private func shot(_ name: String) {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: out.appendingPathComponent(name + ".png"))
+    }
+
+    /// Снимок и список всего, что есть на экране: по нему видно, как система называет свои кнопки
+    private func look(_ a: XCUIApplication, _ name: String) {
+        shot(name)
+        try? Data(a.debugDescription.utf8).write(to: out.appendingPathComponent("screen_\(name).txt"))
     }
 
     private func clean() {
@@ -37,12 +43,21 @@ final class TouchTests: XCTestCase {
     }
 
     private func start(_ stage: Int) {
-        app.terminate()
+        ask("close_app", 60)
         clean()
         try? Data("__phone(\(stage));".utf8).write(to: dir.appendingPathComponent("z_run.js"))
         note("== этап \(stage)")
-        app.launchEnvironment["OH_TESTS"] = dir.path
-        app.launch()
+        open()
+    }
+
+    /// Запускает игру сценарий на компьютере. Медленный старт симулятора тогда не обрывает всю проверку, его можно повторить
+    private func open() {
+        for i in 1...3 {
+            ask("start_app", 90)
+            if app.wait(for: .runningForeground, timeout: 60) { return }
+            note("попытка \(i): за минуту игра не появилась на экране, состояние \(app.state.rawValue)")
+        }
+        bad += 1
     }
 
     private func lines() -> [String] {
@@ -90,10 +105,10 @@ final class TouchTests: XCTestCase {
         return String(s[a.upperBound...]).components(separatedBy: " sound").first ?? ""
     }
 
-    /// Просьба сценарию на компьютере: закрыть процесс
-    private func ask(_ what: String) {
+    /// Просьба сценарию на компьютере: запустить игру или закрыть процесс. Выполнив её, он удаляет файл
+    private func ask(_ what: String, _ sec: Int = 10) {
         try? Data().write(to: dir.appendingPathComponent(what))
-        for _ in 0..<40 where FileManager.default.fileExists(atPath: dir.appendingPathComponent(what).path) { usleep(250_000) }
+        for _ in 0..<sec * 4 where FileManager.default.fileExists(atPath: dir.appendingPathComponent(what).path) { usleep(250_000) }
     }
 
     @discardableResult private func press(_ names: [String], _ sec: TimeInterval = 12) -> Bool {
@@ -168,7 +183,7 @@ final class TouchTests: XCTestCase {
         sleep(1)
         note("состояние после выгрузки: \(app.state.rawValue)")
         pre = "killed_"
-        app.activate()
+        open()
         if follow("RESUMED at", 40) {
             check("открылась на той же реплике", last.components(separatedBy: " menu").first ?? "", left)
         }
@@ -223,8 +238,7 @@ final class TouchTests: XCTestCase {
         if must {
             bad += 1
             note("НЕТ КНОПКИ \(names)")
-            shot("no_\(names[0])")
-            try? Data(a.debugDescription.utf8).write(to: out.appendingPathComponent("screen_\(names[0]).txt"))
+            look(a, "no_\(names[0])")
         }
         return false
     }
@@ -257,29 +271,35 @@ final class TouchTests: XCTestCase {
         follow("DONE tab", 120)
 
         note("-- на главный экран")
-        if !tapIn(safari, ["Share", "ShareButton"], 3, must: false) {
-            tapIn(safari, ["More", "MoreMenuButton", "PageFormatMenuButton", "Page Menu"], 5)
-            sleep(1)
-            shot("pwa_more")
+        tapIn(safari, ["xmark.circle.fill"], 4, must: false) // при первом запуске подсказка Safari заслоняет его же кнопки
+        sleep(1)
+        if !tapIn(safari, ["Share", "ShareButton"], 2, must: false) {
+            if !tapIn(safari, ["More", "MoreMenuButton"], 5, must: false) { tapIn(safari, ["Page Menu", "PageFormatMenuButton"], 5) }
+            sleep(2)
+            look(safari, "pwa_more")
             tapIn(safari, ["Share", "ShareButton", "Share…"], 5)
         }
-        sleep(2)
-        shot("pwa_share")
+        sleep(3)
+        look(safari, "pwa_share")
         let add = ["Add to Home Screen"]
         if !tapIn(safari, add, 2, must: false) {
             safari.swipeUp()
             sleep(1)
             if !tapIn(safari, add, 2, must: false) {
                 tapIn(safari, ["View More", "More"], 3, must: false)
-                sleep(1)
-                safari.swipeUp()
-                tapIn(safari, add, 5)
+                sleep(2)
+                look(safari, "pwa_share_more")
+                if !tapIn(safari, add, 2, must: false) {
+                    safari.swipeUp()
+                    sleep(1)
+                    tapIn(safari, add, 5)
+                }
             }
         }
         sleep(3)
-        shot("pwa_add")
+        look(safari, "pwa_add")
         phase("first")
-        tapIn(safari, ["Add"], 10)
+        guard tapIn(safari, ["Add"], 10) else { return XCTFail("значок на главный экран не добавился, дальше проверять нечего") }
         sleep(3)
 
         note("-- первый запуск значком: игра скачивается сама")

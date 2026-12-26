@@ -221,7 +221,7 @@ function openMenu() {
   stopAll(); S = null; shown = ''; place = ''; closeSys(true); ['end', 'card'].forEach(i => $(i).classList.remove('open')); if ($('viewer').classList.contains('open')) closeViewer();
   document.querySelectorAll('#scene .bg').forEach(b => { b.classList.remove('on'); b.innerHTML = ''; }); $('chars').innerHTML = ''; $('end').innerHTML = ''; fx.set('none'); snd.tick(false); chapLabel();
   $('menu').classList.add('open'); menuPic(); const p = store.get('auto', null), ok = goodSave(p), ch = ok && p.s.view.ch ? chapName(p.s.view.ch) : []; $('mCont').hidden = !ok; $('mCont').querySelector('small').textContent = ok ? ch[0] || 'つづきから' : ''; $('mLoad').disabled = !anySave(); $('mMove').hidden = anyProgress(); $('mExit').hidden = !canQuit; if (APP) tell('play', 0);
-  $('mbtn').classList.toggle('fresh', !ok); delete $('mNew').dataset.ok; $('mNew').classList.remove('sure'); $('mNew').querySelector('span').textContent = 'Новая игра';
+  $('mbtn').classList.toggle('fresh', !ok); $('mbtn').classList.toggle('odd', !ok !== canQuit); /* последняя кнопка без пары занимает весь ряд */ delete $('mNew').dataset.ok; $('mNew').classList.remove('sure'); $('mNew').querySelector('span').textContent = 'Новая игра';
   foundLine(); snd.music('menu'); snd.ambient('none'); if (NET) setTimeout(() => { if (!S && $('menu').classList.contains('open')) lookAhead(ok ? p.s : newState()); }, 1200);
 }
 /* Строка под меню: сколько рисунков уже прочитано, потом сколько найдено */

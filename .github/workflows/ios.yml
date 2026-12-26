@@ -1,6 +1,6 @@
 name: iOS
 # Собирает приложение для iPhone и iPad, проверяет его в симуляторах и готовит неподписанный IPA.
-# Машины разные нарочно: к новым компьютерам Apple на GitHub бывает долгая очередь, к машинам с процессором Intel она короче
+# Машины с процессором Intel взяты нарочно: к новым компьютерам Apple на GitHub бывает такая очередь, что задание так и не начинается
 on:
   push:
     branches: [main]
@@ -20,9 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: iphone, os: macos-26, device: 'iPhone 17', quick: '' }
+          - { id: iphone, os: macos-26-intel, device: 'iPhone 17', quick: '' }
           - { id: ipad, os: macos-26-intel, device: 'iPad (A16)', quick: quick }
-          - { id: iphone-se, os: macos-15-intel, device: 'iPhone SE (3rd generation)', quick: quick }
+          - { id: iphone-se, os: macos-26-intel, device: 'iPhone SE (3rd generation)', quick: quick }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
