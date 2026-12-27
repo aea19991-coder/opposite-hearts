@@ -179,6 +179,8 @@ final class TouchTests: XCTestCase {
         tapIn(app, ["Save", "Сохранить", "Replace"], 90)
         sleep(3)
         shot("system_saved")
+        // Во второй попытке файл с таким именем уже лежит на устройстве, и система спрашивает, заменить ли его
+        tapIn(app, ["Replace", "Заменить"], 10, must: false)
         follow("ASKED to open", 900)
         sleep(8)
         look(app, "system_open")
