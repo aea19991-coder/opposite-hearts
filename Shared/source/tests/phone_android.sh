@@ -1,7 +1,7 @@
 #!/bin/bash
-# Проверка Android-версии в эмуляторе или на подключённом телефоне:  bash phone_android.sh app-direct-debug.apk папка_для_результатов [quick|files]
+# Проверка Android-версии в эмуляторе или на подключённом телефоне:  bash phone_android.sh app-direct-debug.apk папка_для_результатов [quick|files|taps]
 # Ставится отдельное проверочное приложение (com.oppositehearts.game.test), настоящую игру и её сохранения оно не затрагивает.
-# quick: только экраны, сохранения и сбои, без прохождения всех концовок. files: только перенос сохранений файлом.
+# quick: только экраны, сохранения и сбои, без прохождения всех концовок. files: только перенос сохранений файлом. taps: только игра настоящими касаниями.
 set -u
 APK=$1; OUT=$2; QUICK=${3:-}; P=com.oppositehearts.game.test; A=$P/com.oppositehearts.game.MainActivity; PRE=; AT='0 0'; mkdir -p "$OUT"; LOG=$OUT/log.txt; : > "$LOG"
 note() { echo "$*" | tee -a "$LOG"; }
@@ -54,12 +54,13 @@ note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(
 ENGINE=$(adb shell dumpsys webviewupdate | grep -m1 'Current WebView package' | grep -oE ', [0-9]+' | grep -oE '[0-9]+' | tail -1); ENGINE=${ENGINE:-999}
 T0=$SECONDS; note "установка: $(adb install -r "$APK" 2>&1 | tail -1), $((SECONDS - T0)) с"; note "разрешения: $(adb shell dumpsys package $P | grep -A3 'requested permissions:' | tr -d '\r' | tr '\n' ' ')"
 
+if [ "$QUICK" = taps ]; then start 9; follow 'REAL TAPS' 900; check 'каждое касание сработало' "${LAST#REAL TAPS }" '24 of 24, lost []'; follow 'DONE 9' 20; note '== конец'; exit; fi
 if [ "$QUICK" != files ]; then
 start 1; follow 'DONE 1' 2700
 if [ -z "$QUICK" ]; then start 2; follow 'DONE 2' 900; start 3; follow 'DONE 3' 2700; fi
 start 4; follow 'LEFT at' 180; LEFT=${LAST#LEFT at }; follow 'DONE 4' 10; start 5; follow 'CONTINUED at' 90; check 'после закрытия игра продолжается с того же места' "${LAST#CONTINUED at }" "$LEFT"; follow 'DONE 5' 240
 
-note '-- игра настоящими касаниями'; start 9; follow 'REAL TAPS' 300; check 'каждое касание сработало' "${LAST#REAL TAPS }" '24 of 24, lost []'; follow 'DONE 9' 20
+note '-- игра настоящими касаниями'; start 9; follow 'REAL TAPS' 900; check 'каждое касание сработало' "${LAST#REAL TAPS }" '24 of 24, lost []'; follow 'DONE 9' 20
 note '-- система закрывает движок страниц посреди истории'; start 6; follow 'WAITING at' 90; LEFT=${LAST#WAITING at }; adb root >/dev/null; sleep 3; adb wait-for-device; K=$(adb shell ps -A -o PID,NAME | tr -d '\r' | grep -i 'sandboxed_process' | awk '{print $1}' | tr '\n' ' '); note "процессы движка: $K"; [ -n "$K" ] && adb shell kill -9 $K; PRE=engine_; follow 'RESUMED at' 60; R=${LAST#RESUMED at }; check 'история открылась на той же реплике' "${R%% menu*}" "$LEFT"; follow 'DONE 6' 20; PRE=
 note '-- кнопка «Назад» посреди истории'; start 6; follow 'WAITING at' 90; adb shell input keyevent 4; sleep 3; N=$(now); check '«Назад» открыл меню, а не закрыл игру' "$(echo "$N" | grep -o 'sys [a-z]*') $(front)" 'sys true yes'; adb shell input keyevent 4; sleep 3; N=$(now); check 'второй раз: вернулся к истории' "$(echo "$N" | grep -o 'sys [a-z]*') $(front)" 'sys false yes'
 note '-- свернуть и вернуться'; adb shell input keyevent 3; sleep 4; check 'свернулась' "$(front)" no; note "$(adb logcat -d -v raw -s OH:I | tr -d '\r' | grep '^## page' | tail -1)"; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $A >/dev/null; sleep 4; N=$(now); check 'вернулась на то же место' "$(echo "$N" | sed -E 's/.* at (.*) sound.*/\1/') $(front)" "$(echo "$N" | sed -E 's/.* at (.*) sound.*/\1/') yes"; note "$N"

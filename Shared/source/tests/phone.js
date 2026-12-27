@@ -42,7 +42,7 @@ window.__phone = async ph => {
     } else if (ph === 9) { /* играет настоящими касаниями в середине истории, когда сцена сменилась уже много раз: окно с текстом, ответы, верхние кнопки */
       wipe_(); openMenu(); cfg.speed = 0; startNew(); await step(520); await settle_(); const all = 24, lost = []; let ok = 0, from = S.picks.length;
       for (let i = 0; i < all; i++) {
-        await until(() => $('card').classList.contains('open') || op && !busy && !trGo, long / 15); /* касание во время перехода только завершает его, поэтому сначала сцена должна смениться */ await wait(500); const place = at(); let e, done;
+        await until(() => $('card').classList.contains('open') || op && !busy && !trGo, APP === 'ios' ? 60000 : 30000); /* касание во время перехода только завершает его, поэтому сначала сцена должна смениться, а медленный эмулятор открывает рисунок до десяти секунд */ await wait(500); const place = at(); let e, done;
         if (i % 8 === 7 && !$('card').classList.contains('open')) { e = $('tools').firstElementChild; done = sysOpen; }
         else if ($('card').classList.contains('open')) { e = $('card'); done = () => !$('card').classList.contains('open'); }
         else if (op.k === 'choice') { if (typing) endType(); await wait(900); const b = $('choices').children, p = S.picks.length; e = b[i % b.length]; done = () => S.picks.length > p; }
