@@ -45,8 +45,8 @@ final class SelfTestLog: NSObject, WKScriptMessageHandler {
         write(line)
         if line.hasPrefix("log ## TURN "), #available(iOS 16, *) { turn(wide: line.hasSuffix("wide"), message.webView?.window?.windowScene) }
         if line.hasPrefix("log ## SHOT "), let web = message.webView { tell(web, when: "shot_" + line.dropFirst(12)) }
-        // Пока открыто системное окно, кнопки ищут в нём: сотня надписей самой игры только замедляет поиск
-        if line.hasPrefix("log ## ASKED ") { message.webView?.accessibilityElementsHidden = true }
+        // Когда открыто системное окно, кнопки ищут в нём, а касания идут по точкам экрана: сотня надписей самой игры только замедляет поиск
+        if line.hasPrefix("log ## ASKED ") || line.hasPrefix("log ## TAP ") { message.webView?.accessibilityElementsHidden = true }
     }
 
     /// Снимок экрана на медленном компьютере делается долго. Когда он готов, сценарий кладёт рядом файл shot_имя, и только тогда страница идёт дальше

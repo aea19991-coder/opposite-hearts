@@ -33,7 +33,11 @@ jobs:
           mkdir -p report; xcodebuild -version | tee report/build.txt
           xcodebuild -project iOS/OppositeHearts.xcodeproj -scheme OppositeHearts -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee -a report/build.txt; exit ${PIPESTATUS[0]}
       - name: Проверка в симуляторе
-        run: bash Shared/source/tests/phone_ios.sh build/Build/Products/Debug-iphonesimulator/OppositeHearts.app report "${{ matrix.device }}" ${{ matrix.quick }}
+        env:
+          OH_QUIET: 1
+        run: |
+          bash Shared/source/tests/ios/quiet.sh &
+          bash Shared/source/tests/phone_ios.sh build/Build/Products/Debug-iphonesimulator/OppositeHearts.app report "${{ matrix.device }}" ${{ matrix.quick }}
       - name: Результаты
         if: always()
         run: bash .github/report.sh report ios-${{ matrix.id }}

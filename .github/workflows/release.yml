@@ -1,0 +1,92 @@
+name: Выпускные сборки
+# То, что отдаётся игроку: проверочного кода внутри нет, поэтому начало игры проходится настоящими касаниями. APK здесь подписан временным ключом,
+# в остальном он совпадает с готовым, это видно по суммам в release_files.txt. Запускается вручную: Actions, Выпускные сборки, Run workflow
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: true
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+jobs:
+  apk:
+    name: Сборка APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Выпускной APK
+        working-directory: Android/source
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          ./gradlew --no-daemon --console=plain :app:assembleDirectRelease
+          mkdir ~/r ~/x; cp app/build/outputs/apk/direct/release/app-direct-release-unsigned.apk ~/r/release.apk; unzip -q ~/r/release.apk -d ~/x
+          (cd ~/x; find . -type f ! -path './assets/*' | sed 's|^\./||' | sort | xargs -d '\n' sha256sum) | tee ~/r/release_files.txt
+          (diff -r ~/x/assets "$GITHUB_WORKSPACE/Shared/game" && echo "рисунков $(ls ~/x/assets/art | wc -l), всё совпало с Shared/game" || echo 'ПЛОХО: содержимое отличается') | tee ~/r/release_assets.txt
+          keytool -genkeypair -keystore ~/t.jks -storepass android -keypass android -alias t -keyalg RSA -keysize 2048 -dname CN=Test -validity 30 2>/dev/null
+          "$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner" sign --ks ~/t.jks --ks-pass pass:android ~/r/release.apk; ls -l ~/r
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: ~/r
+          compression-level: 0
+          retention-days: 1
+  android:
+    name: Android ${{ matrix.api }}
+    needs: apk
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, w: 1080, h: 2400, dpi: 420, gpu: swangle_indirect }
+          - { api: 34, w: 1080, h: 2400, dpi: 420, gpu: lavapipe }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            Shared/source
+            .github
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: r
+      - name: Эмулятор
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME" report; T=$ANDROID_HOME/cmdline-tools/latest/bin; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes 2>/dev/null | $T/sdkmanager --install emulator platform-tools "$IMG" >/dev/null; echo no | $T/avdmanager create avd -n t -k "$IMG" --force
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=4096\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.mainKeys=no\ndisk.dataPartition.size=8G\nvm.heapSize=512\n' ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} >> "$ANDROID_AVD_HOME/t.avd/config.ini"
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu ${{ matrix.gpu }} -memory 4096 -partition-size 8192 > emulator.txt 2>&1 &
+          export PATH=$ANDROID_HOME/platform-tools:$PATH; timeout 600 adb wait-for-device; for _ in $(seq 300); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; adb shell getprop sys.boot_completed; sleep 15; adb shell input keyevent 82; mkdir -p ~/bin; printf '#!/bin/bash\nexec timeout -k 5 300 %s "$@"\n' "$ANDROID_HOME/platform-tools/adb" > ~/bin/adb; chmod +x ~/bin/adb; echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Проверка
+        run: |
+          nohup $ANDROID_HOME/platform-tools/adb logcat -v time ActivityManager:I ActivityTaskManager:I chromium:W DEBUG:F libc:F AndroidRuntime:E '*:S' > system.txt 2>/dev/null &
+          bash Shared/source/tests/phone_android_release.sh r/release.apk report; cp r/*.txt report/
+      - name: Результаты
+        if: always()
+        run: tail -40 emulator.txt > report/emulator.txt; grep -iE 'oppositehearts|chromium|DEBUG|libc' system.txt | cut -c1-300 | tail -300 > report/system.txt; bash .github/report.sh report release-${{ matrix.api }}
+  iphone:
+    name: iPhone SE
+    runs-on: macos-26-intel
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v7
+      - name: Сборка для симулятора
+        run: |
+          mkdir -p report; xcodebuild -version | tee report/build.txt
+          xcodebuild -project iOS/OppositeHearts.xcodeproj -scheme OppositeHearts -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee -a report/build.txt; exit ${PIPESTATUS[0]}
+      - name: Проверка в симуляторе
+        env:
+          OH_QUIET: 1
+        run: |
+          bash Shared/source/tests/ios/quiet.sh &
+          bash Shared/source/tests/phone_ios_release.sh build/Build/Products/Release-iphonesimulator/OppositeHearts.app report 'iPhone SE (3rd generation)'
+      - name: Результаты
+        if: always()
+        run: bash .github/report.sh report ios-release

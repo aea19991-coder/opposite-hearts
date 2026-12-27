@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">OPPOSITE HEARTS</string>
+    <!-- Подпись под значком: заглавными буквами она не помещается, и телефон её обрезает -->
+    <string name="icon_name" translatable="false">Opposite Hearts</string>
     <string name="back_again">Нажмите «Назад» ещё раз, чтобы выйти</string>
     <string name="share_title">Отправить сохранения</string>
     <string name="no_space">Игра не может записать сохранение. Проверьте, есть ли на телефоне свободное место.</string>

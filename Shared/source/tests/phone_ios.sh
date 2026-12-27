@@ -1,7 +1,7 @@
 #!/bin/bash
 # Проверка iOS-версии в симуляторе, на компьютере Mac с Xcode:
-#   bash phone_ios.sh путь/OppositeHearts.app папка_для_результатов "iPhone 17" [quick|play]
-# Приложение должно быть собрано для симулятора в конфигурации Debug. quick: без прохождения всех концовок, play: только оно.
+#   bash phone_ios.sh путь/OppositeHearts.app папка_для_результатов "iPhone 17" [quick|play|touch]
+# Приложение должно быть собрано для симулятора в конфигурации Debug. quick: без прохождения всех концовок, play: только оно, touch: только касания и системные окна.
 # Почти всё сценарий делает сам: запускает игру, снимает экран, сворачивает её и закрывает. Настоящие касания и системные окна проверяет ios/TouchTests.swift
 set -u
 lim() { perl -e 'alarm shift; exec @ARGV' "$@"; } # команда, которой нельзя работать дольше стольких секунд
@@ -35,15 +35,18 @@ check() { if [ -n "$3" ] && [ "$2" = "$3" ]; then note "ХОРОШО: $1"; else 
 spot() { sed -E 's/.* at (.*) sound.*/\1/'; }
 
 cp "$HERE/testkit.js" "$HERE/tests.js" "$HERE/tests_apps.js" "$HERE/phone.js" "$T"
-DEV=$(xcrun simctl create "OH test" "$KIND") || exit 1
-xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b > /dev/null
+# Версию системы можно выбрать: OH_IOS=18.6 bash phone_ios.sh … Без неё берётся самая новая
+RT=; [ -n "${OH_IOS:-}" ] && RT=$(xcrun simctl list runtimes | awk -v v="iOS $OH_IOS " 'index($0, v) == 1 { print $NF }' | tail -1)
+DEV=$(xcrun simctl create "OH test" "$KIND" ${RT:+"$RT"}) || exit 1
+for i in 1 2; do xcrun simctl boot "$DEV"; lim 2700 xcrun simctl bootstatus "$DEV" -b > /dev/null && break; note 'симулятор не загрузился за 45 минут'; lim 120 xcrun simctl shutdown "$DEV"; done
 note "$KIND, $(xcrun simctl list devices | grep -B40 "$DEV" | grep -- '--' | tail -1)"
 xcrun simctl install "$DEV" "$APP" && note "установлено, рисунков в приложении: $(ls "$APP/game/art" | wc -l | tr -d ' ')"
 
 # Сразу после загрузки симулятор ещё занят своими делами, и медленный компьютер не успевает отвечать
 . "$HERE/ios/touch.sh"; calm; note "загрузка компьютера перед началом: $(sysctl -n vm.loadavg | awk '{print $2}')"
-over() { note "отчётов о падении: $(find ~/Library/Logs/DiagnosticReports -name 'OppositeHearts*' -newer "$T/testkit.js" 2>/dev/null | wc -l | tr -d ' ')"; note "== конец. $1"; xcrun simctl shutdown "$DEV"; xcrun simctl delete "$DEV"; [ $BAD -eq 0 ]; exit; }
+over() { [ -n "${OH_QUIET:-}" ] && note 'отчёты о падениях на этой машине отключены' || note "отчётов о падении: $(find ~/Library/Logs/DiagnosticReports -name 'OppositeHearts*' -newer "$T/testkit.js" 2>/dev/null | wc -l | tr -d ' ')"; note "== конец. $1"; lim 120 xcrun simctl shutdown "$DEV"; lim 60 xcrun simctl delete "$DEV"; [ $BAD -eq 0 ]; exit; }
 
+stages() {
 if [ "$QUICK" != play ]; then start 1; follow 'DONE 1' 2700; fi
 if [ "$QUICK" != quick ]; then start 2; follow 'DONE 2' 1200; start 3; follow 'DONE 3' 3000; fi
 if [ "$QUICK" = play ]; then over "Плохого: $BAD"; fi
@@ -62,6 +65,8 @@ SEEN=$(wc -l < "$T/log.txt" | tr -d ' '); run; follow 'NOW' 60; sleep 3; SEEN=$(
 note '-- система выгружает свёрнутую игру из памяти'
 sim 90 launch com.apple.Preferences; sleep 8; pkill -9 -f 'OppositeHearts.app/OppositeHearts'; sleep 3; check 'процесса больше нет' "$(pgrep -f 'OppositeHearts.app/OppositeHearts' >/dev/null && echo есть || echo нет)" нет
 clean; PRE=killed_; run; follow 'RESUMED at' 120; R=${LAST#RESUMED at }; check 'открылась на той же реплике' "${R%% menu*}" "$LEFT"; follow 'DONE 6' 300; PRE=
+}
+[ "$QUICK" = touch ] || stages
 
 # Касаться экрана и нажимать кнопки системных окон умеет только XCTest. Запускает и закрывает игру и здесь сценарий, проверка просит об этом файлом
 ( while [ ! -e "$T/stop" ]; do

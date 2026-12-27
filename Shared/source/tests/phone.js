@@ -14,6 +14,7 @@ window.__phone = async ph => {
   const verdict = n => { say(`${n}: ok ${T.ok}, bad ${T.bad}`); T.log.slice(0, 12).forEach(l => say('  ' + l)); }, fresh = () => { T.ok = T.bad = 0; T.log = []; T.done = []; };
   /* Настоящее касание: сценарий снаружи нажимает на экран в этой точке */
   const tap = async id => { const e = typeof id === 'string' ? $(id) : id, q = e.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight + 1) { e.scrollIntoView({ block: 'center' }); await wait(400); } const r = e.getBoundingClientRect(); say(`TAP ${Math.round((r.left + r.width / 2) * devicePixelRatio)} ${Math.round((r.top + r.height / 2) * devicePixelRatio)}`); };
+  const long = APP === 'ios' ? 900000 : 120000; /* системные окна симулятор iPhone рисует процессором, иногда по нескольку минут */
   const said = () => (q_('.msay') || q_('.mbox') || { innerText: '' }).innerText.replace(/\s+/g, ' ');
   try {
     await wait(1800); say(`PAGE ${ph} ${APP} ${VERSION} resume ${MORE.resume || 0} menu ${$('menu').classList.contains('open')} ${innerWidth}x${innerHeight}@${devicePixelRatio} safe ${['--st', '--sr', '--sb', '--sl'].map(css).join(' ')} sound ${JSON.stringify(snd.info())} files [${Object.keys(window.OHDATA || {}).sort().join(' ')}]`);
@@ -36,17 +37,17 @@ window.__phone = async ph => {
     } else if (ph === 7) { /* сидит в главном меню */
       say('WAITING in the menu'); document.addEventListener('visibilitychange', () => setTimeout(() => say(`page ${document.visibilityState} sound ${snd.info() && snd.info().state}`), 900)); setInterval(() => say(`NOW sys ${sysOpen()} menu ${$('menu').classList.contains('open')} at ${at()}`), 1000); return;
     } else if (ph === 8) { /* перенос сохранений настоящими нажатиями: сохранить файл, стереть всё, открыть файл */
-      openSys('move'); await wait(600); say('before ' + inside(readMove(packMove()))); await tap($('vFile') ? 'vFile' : 'vShare'); say('ASKED to save'); await until(() => said(), 120000); say('SAVED ' + said()); await shot('move_saved', 2000);
-      const was = at(); wipe_(); openMenu(); openSys('move'); await wait(500); say('erased, continue ' + !$('mCont').hidden); await tap('vOpen'); say('ASKED to open'); await until(() => $('vTake'), 120000); say('READ ' + said()); await shot('move_read', 2000); if ($('vTake')) { $('vTake').click(); await wait(600); say('TAKEN ' + said()); closeSys(); say('continue ' + !$('mCont').hidden); } say(was);
+      openSys('move'); await wait(600); say('before ' + inside(readMove(packMove()))); await tap($('vFile') ? 'vFile' : 'vShare'); say('ASKED to save'); await until(() => said(), long); say('SAVED ' + said()); await shot('move_saved', 2000);
+      const was = at(); wipe_(); openMenu(); openSys('move'); await wait(500); say('erased, continue ' + !$('mCont').hidden); await tap('vOpen'); say('ASKED to open'); await until(() => $('vTake'), long); say('READ ' + said()); await shot('move_read', 2000); if ($('vTake')) { $('vTake').click(); await wait(600); say('TAKEN ' + said()); closeSys(); say('continue ' + !$('mCont').hidden); } say(was);
     } else if (ph === 9) { /* играет настоящими касаниями в середине истории, когда сцена сменилась уже много раз: окно с текстом, ответы, верхние кнопки */
       wipe_(); openMenu(); cfg.speed = 0; startNew(); await step(520); await settle_(); const all = 24, lost = []; let ok = 0, from = S.picks.length;
       for (let i = 0; i < all; i++) {
-        await until(() => $('card').classList.contains('open') || op && !busy && !trGo, 8000); await wait(500); const place = at(); let e, done;
+        await until(() => $('card').classList.contains('open') || op && !busy && !trGo, long / 15); /* касание во время перехода только завершает его, поэтому сначала сцена должна смениться */ await wait(500); const place = at(); let e, done;
         if (i % 8 === 7 && !$('card').classList.contains('open')) { e = $('tools').firstElementChild; done = sysOpen; }
         else if ($('card').classList.contains('open')) { e = $('card'); done = () => !$('card').classList.contains('open'); }
         else if (op.k === 'choice') { if (typing) endType(); await wait(900); const b = $('choices').children, p = S.picks.length; e = b[i % b.length]; done = () => S.picks.length > p; }
         else { if (typing) endType(); const w = S.n + ':' + S.i; e = $('dlg'); done = () => S.n + ':' + S.i !== w || $('card').classList.contains('open'); }
-        const seen_ = __top(e); await tap(e); if (await until(done, 12000)) ok++; else lost.push(`${place} ${shown} ${e.id || e.innerText.slice(0, 20)}${seen_ ? '' : ' COVERED'}`); if (sysOpen()) closeSys();
+        const seen_ = __top(e); await tap(e); /* палец симулятора iPhone на перегруженном компьютере опаздывает на минуты */ if (await until(done, APP === 'ios' ? long / 3 : 12000)) ok++; else lost.push(`${place} ${shown} ${e.id || e.innerText.slice(0, 20)}${seen_ ? '' : ' COVERED'}`); if (sysOpen()) closeSys(); if (lost.length > 2) break;
       }
       await shot('tapped'); say(`answers by hand ${S.picks.length - from}, scenes by now ${zTop}`); say(`REAL TAPS ${ok} of ${all}, lost [${lost.join('; ')}]`);
       if (innerWidth > innerHeight) { say(wide()); openSys(); await shot('sys_lying'); showTab('save'); await shot('save_lying'); closeSys(); openMenu(); await wait(2500); await shot('menu_lying'); fresh(); await T.menu(); await T.edges(); say(T.done.join('; ')); verdict('edges'); }

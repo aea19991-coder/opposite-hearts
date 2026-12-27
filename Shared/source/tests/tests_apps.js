@@ -73,6 +73,8 @@ T.edges = () => run_('edges ' + innerWidth + 'x' + innerHeight, async () => {
   const scrolls = (e, x) => { for (let p = e.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll/.test(x ? c.overflowX : c.overflowY) && (x ? p.scrollWidth > p.clientWidth + 1 : p.scrollHeight > p.clientHeight + 1)) return true; } return false; };
   const hidden = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.visibility === 'hidden' || +c.opacity === 0) return true; } return false; };
   const cut = e => { const n = [...e.childNodes].find(x => x.nodeType === 3 && x.data.trim()), c = getComputedStyle(e); if (!n || c.textOverflow === 'ellipsis' || c.webkitLineClamp && c.webkitLineClamp !== 'none') return false; const a = document.createRange(); a.selectNodeContents(n); const q = a.getBoundingClientRect(), b = e.getBoundingClientRect(), h = 4 + parseFloat(c.fontSize) * .2; return q.width > 0 && (q.right > b.right + 2 || q.left < b.left - 2 || q.bottom > b.bottom + h || q.top < b.top - h); };
+  /* В медленном симуляторе один кадр может длиться секунды: ответы должны доехать до своих мест */
+  const arrive_ = async () => { for (let i = 0; i < 200 && [...$('choices').children].some(b => { const c = getComputedStyle(b); return +c.opacity < 1 || c.transform !== 'none'; }); i++) await wait_(200); };
   const look = name => {
     places++; for (const e of document.querySelectorAll(TAGS)) {
       if (!e.offsetParent || e.closest('.cam,#scene,#chars,#toast,.sr,#card:not(.open),.screen:not(.open)') || !/BUTTON|INPUT|TEXTAREA/.test(e.tagName) && !e.textContent.trim()) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || hidden(e)) continue;
@@ -82,7 +84,7 @@ T.edges = () => run_('edges ' + innerWidth + 'x' + innerHeight, async () => {
   };
   wipe_(); cfg.anim = false; cfg.cam = false; openMenu(); await wait_(400); look('new menu'); startNew(); await wait_(400); if ($('card').classList.contains('open')) look('chapter card');
   let st = null; for (const k of Object.keys(STORY)) { st = __at(k, 2, s => { const n = advance(JSON.parse(JSON.stringify(s)), () => {}); return n.k === 'choice' && s.view.chars.length > 1 && !(s.view.bg || '').startsWith('cg_'); }, 40); if (st) break; }
-  begin(st); await wait_(300); if (typing) endType(); $('card').classList.remove('open'); $('choices').classList.remove('arm'); await wait_(1200); look('answers');
+  begin(st); await wait_(300); if (typing) endType(); $('card').classList.remove('open'); $('choices').classList.remove('arm'); await wait_(1200); await arrive_(); look('answers');
   for (let i = 1; i < 5; i++) store.set('s' + i, store.get('auto', null)); ART.concat(PLACE).slice(0, 60).forEach(a => gal.add(a[0])); store.set('ends', ['good', 'bad', 'snow']); __roads(9); openSys(); await wait_(400); look('game menu');
   for (const t of Object.keys(TABS)) { showTab(t); await wait_(400); look(t); const b = $('sbody'); if (b && b.scrollHeight > b.clientHeight + 4) { b.scrollTop = b.scrollHeight; await wait_(150); look(t + ' below'); } }
   showTab('gal'); await wait_(300); const g = q_('#sbox .tile:not(:disabled)'); if (g) { g.click(); await wait_(900); look('picture'); closeViewer(); await wait_(300); } closeSys(); openMenu(); await wait_(400); look('menu');
